@@ -33,25 +33,43 @@ function defaultState() {
     ],
     days: {}, bonus: {}, owned: {},
     worn: { hair: 'hair_long', top: 'top_tee', bottom: 'bot_shorts', shoes: 'sh_sneakers', dress: null, head: null, face: null, neck: null, bag: null },
-    room: { wall: 'wp_cream', floor: 'fl_wood', items: [{ u: uid(), id: 'f_window', x: 108, y: 158, f: 0 }, { u: uid(), id: 'f_bed_basic', x: 262, y: 412, f: 0 }], hero: { x: 140, y: 452 } },
+    rooms: { home: newRoom('home') }, cur: 'home',
     set: { sound: true }
   };
+}
+/* новая комната: обои, пол и стартовые вещи из её описания */
+function newRoom(rid, owned) {
+  const t = ROOM_OF[rid], taken = owned ? id => Object.values(owned.rooms || {}).some(r => r.items.some(p => p.id === id)) : () => false;
+  return { wall: t.wall, floor: t.floor, items: t.start.filter(([id]) => !taken(id)).map(([id, x, y]) => ({ u: uid(), id, x, y, f: 0 })), hero: { x: rid === 'home' ? 140 : 190, y: 452 } };
 }
 function load() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
   const d = defaultState();
   if (!s || typeof s !== 'object') s = d;
+  if (s.room && !s.rooms) { s.rooms = { home: s.room }; s.cur = 'home'; } // раньше комната была одна — она становится спальней
+  delete s.room;
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
   s.worn = Object.assign({}, d.worn, s.worn);
-  s.room = Object.assign({}, d.room, s.room);
   s.set = Object.assign({}, d.set, s.set);
+  if (!s.rooms || typeof s.rooms !== 'object') s.rooms = {};
+  if (!s.rooms.home) s.rooms.home = d.rooms.home;
+  for (const k of Object.keys(s.rooms)) {
+    if (!ROOM_OF[k]) { delete s.rooms[k]; continue; }
+    const base = { wall: ROOM_OF[k].wall, floor: ROOM_OF[k].floor, items: [], hero: { x: 190, y: 452 } };
+    const r = s.rooms[k] = Object.assign(base, s.rooms[k]);
+    r.items = (r.items || []).filter(p => ITEM[p.id]);
+    if (!ITEM[r.wall]) r.wall = base.wall; if (!ITEM[r.floor]) r.floor = base.floor;
+    s.owned['room_' + k] = true; s.owned[r.wall] = true; s.owned[r.floor] = true;
+  }
+  if (!s.rooms[s.cur]) s.cur = 'home';
   ITEMS.forEach(it => { if (it.p === 0) s.owned[it.id] = true; });
   if (s.name === 'Мила') s.name = 'Лина'; // героиню переименовали — прогресс остаётся
-  s.room.items = (s.room.items || []).filter(p => ITEM[p.id]);
   return s;
 }
 let S = load();
+const RM = () => S.rooms[S.cur];
+const placedIn = id => Object.keys(S.rooms).find(k => S.rooms[k].items.some(p => p.id === id)) || null;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast('Не получилось сохранить 😿 Освободи немного памяти'); }
@@ -122,7 +140,7 @@ function go(name) {
   renderTab();
 }
 function renderTab() {
-  if (tab === 'room') { sizeStage(); renderRoom(); renderRoomBar(); }
+  if (tab === 'room') { renderRoomTabs(); sizeStage(); renderRoom(); renderRoomBar(); }
   else if (tab === 'tasks') renderTasks();
   else if (tab === 'shop') renderShop();
   else if (tab === 'wardrobe') renderWardrobe();
@@ -144,7 +162,7 @@ function sizeStage() {
   applySurfaces();
 }
 function applySurfaces() {
-  const u = stage.clientWidth / 360 || 1, w = ITEM[S.room.wall], f = ITEM[S.room.floor];
+  const u = stage.clientWidth / 360 || 1, w = ITEM[RM().wall], f = ITEM[RM().floor];
   const wall = $('#wall'), fl = $('#floorIn');
   wall.style.backgroundImage = tileURL(w); wall.style.backgroundSize = `${w.tw * u}px ${w.th * u}px`;
   fl.style.backgroundImage = tileURL(f); fl.style.backgroundSize = `${f.tw * u * 1.1}px ${f.th * u * 1.1}px`;
@@ -156,13 +174,14 @@ function sparkOv(r) {
 }
 function renderRoom() {
   stage.classList.toggle('night', skyPhase() === 'night');
+  stage.classList.toggle('out', !!ROOM_OF[S.cur].out);
   stage.classList.toggle('edit', editMode);
   let html = '';
-  for (const p of S.room.items) {
+  for (const p of RM().items) {
     const it = ITEM[p.id];
     html += `<div class="it ${it.cls || ''} ${sel === p.u ? 'sel' : ''}" data-u="${p.u}" style="left:${p.x / 3.6}%;top:${p.y / 4.8}%;width:${it.w / 3.6}%;z-index:${zOf(it.pl, p.y)}"><div style="${p.f ? 'transform:scaleX(-1)' : ''}">${roomItemSVG(it)}</div>${it.r ? sparkOv(it.r) : ''}</div>`;
   }
-  const h = S.room.hero;
+  const h = RM().hero;
   html += `<div class="it hero-it ${sel === 'hero' ? 'sel' : ''}" data-u="hero" style="left:${h.x / 3.6}%;top:${h.y / 4.8}%;width:${HERO_W / 3.6}%;z-index:${zOf('floor', h.y)}">${heroSVG(S.worn)}</div>`;
   if (editMode && sel) html += toolsHTML();
   const w = editMode ? null : ensureWish();
@@ -173,8 +192,8 @@ function renderRoom() {
   itemsEl.innerHTML = html;
 }
 function selPos() {
-  if (sel === 'hero') return { x: S.room.hero.x, y: S.room.hero.y, h: HERO_H };
-  const p = S.room.items.find(i => i.u === sel); if (!p) return null;
+  if (sel === 'hero') return { x: RM().hero.x, y: RM().hero.y, h: HERO_H };
+  const p = RM().items.find(i => i.u === sel); if (!p) return null;
   return { x: p.x, y: p.y, h: ITEM[p.id].h };
 }
 function toolsHTML() {
@@ -201,19 +220,39 @@ function renderRoomBar() {
     $('#editBtn').onclick = () => { Snd.tap(); setEdit(true); toast('Перетаскивай вещи пальцем ✨'); };
     $('#wallBtn').onclick = () => { Snd.tap(); openSurfaces(); };
   } else {
-    const inv = ITEMS.filter(it => (it.c === 'furniture' || it.c === 'decor') && S.owned[it.id] && !S.room.items.some(p => p.id === it.id));
-    bar.innerHTML = `<div class="tray" id="tray">${inv.length ? inv.map(it => `<button data-id="${it.id}" aria-label="${esc(it.n)}">${roomItemSVG(it)}</button>`).join('') : '<div class="empty">Все вещи уже в комнате. Новые ждут в магазине 🛍️</div>'}</div>
+    const fits = it => (it.rm || 'home') === (ROOM_OF[S.cur].out ? 'out' : S.cur) || it.c === 'pet' ? 0 : 1;
+    const inv = ITEMS.filter(it => (it.c === 'furniture' || it.c === 'decor' || it.c === 'pet') && S.owned[it.id] && !placedIn(it.id)).sort((a, b) => fits(a) - fits(b));
+    bar.innerHTML = `<div class="tray" id="tray">${inv.length ? inv.map(it => `<button data-id="${it.id}" aria-label="${esc(it.n)}">${roomItemSVG(it)}</button>`).join('') : '<div class="empty">Все вещи уже расставлены. Новые ждут в магазине 🛍️</div>'}</div>
       <div class="room-btns"><button class="btn soft" id="wallBtn">🎨 Обои и пол</button><button class="btn pri" id="doneBtn">Готово</button></div>`;
     $('#doneBtn').onclick = () => { Snd.pop(); setEdit(false); };
     $('#wallBtn').onclick = () => { Snd.tap(); openSurfaces(); };
     $('#tray').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) { placeItem(b.dataset.id); renderRoomBar(); } };
   }
 }
+/* ---------- переключатель комнат ---------- */
+function renderRoomTabs() {
+  const own = ROOMS.filter(r => S.rooms[r.rid]);
+  $('#roomTabs').innerHTML = own.map(r => `<button class="chip ${r.rid === S.cur ? 'on' : ''}" data-r="${r.rid}">${r.ic} ${esc(r.n)}</button>`).join('') +
+    `<button class="chip add" data-r="+">＋ ${own.length < ROOMS.length ? 'Ещё комнаты' : 'Магазин'}</button>`;
+  const on = $('#roomTabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function goRoom(rid) {
+  if (!S.rooms[rid]) return;
+  S.cur = rid; sel = null; drag = null; save();
+  if (tab !== 'room') { go('room'); return; }
+  renderRoomTabs(); applySurfaces(); renderRoom(); renderRoomBar();
+  stage.animate([{ opacity: 0.25, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
+}
+$('#roomTabs').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return; Snd.tap();
+  if (b.dataset.r === '+') { shopTab = 'room'; shopStyle = 'all'; shopRm = 'all'; go('shop'); $('#scr-shop').scrollTop = 0; return; }
+  if (b.dataset.r !== S.cur) goRoom(b.dataset.r);
+});
 function placeItem(id) {
   const it = ITEM[id];
   const pos = it.pl === 'wall' ? { x: 180, y: 150 } : it.pl === 'rug' ? { x: 180, y: 446 } : { x: 190, y: 420 };
   const p = { u: uid(), id, x: pos.x + Math.round(Math.random() * 30 - 15), y: pos.y, f: 0 };
-  S.room.items.push(p); sel = p.u; save(); Snd.pop(); renderRoom();
+  RM().items.push(p); sel = p.u; save(); Snd.pop(); renderRoom();
 }
 function yRange(pl) { return pl === 'wall' ? [28, 288] : pl === 'rug' ? [300, 478] : [262, 478]; }
 stage.addEventListener('pointerdown', e => {
@@ -221,15 +260,15 @@ stage.addEventListener('pointerdown', e => {
   const tool = e.target.closest('#itTools button');
   if (tool) {
     e.preventDefault();
-    const act = tool.dataset.act, i = S.room.items.findIndex(p => p.u === sel);
-    if (act === 'flip' && i >= 0) { S.room.items[i].f = S.room.items[i].f ? 0 : 1; Snd.tap(); }
-    if (act === 'store' && i >= 0) { S.room.items.splice(i, 1); sel = null; Snd.pop(); renderRoomBar(); }
+    const act = tool.dataset.act, i = RM().items.findIndex(p => p.u === sel);
+    if (act === 'flip' && i >= 0) { RM().items[i].f = RM().items[i].f ? 0 : 1; Snd.tap(); }
+    if (act === 'store' && i >= 0) { RM().items.splice(i, 1); sel = null; Snd.pop(); renderRoomBar(); }
     save(); renderRoom(); return;
   }
   const el = e.target.closest('.it');
   if (!el) { if (sel) { sel = null; renderRoom(); } return; }
   const u = el.dataset.u;
-  const obj = u === 'hero' ? S.room.hero : S.room.items.find(p => p.u === u);
+  const obj = u === 'hero' ? RM().hero : RM().items.find(p => p.u === u);
   if (!obj) return;
   if (sel !== u) { sel = u; renderRoom(); }
   drag = { u, obj, el: itemsEl.querySelector(`[data-u="${u}"]`), sx: e.clientX, sy: e.clientY, ox: obj.x, oy: obj.y, pl: u === 'hero' ? 'floor' : ITEM[obj.id].pl, moved: false };
@@ -268,6 +307,8 @@ function ensureWish() { if (!S.wish || !ITEM[S.wish] || S.owned[S.wish]) { S.wis
 function wantLine(it) {
   const n = nm(it);
   if (it.c === 'clothes') return rnd([`Хочу вот это: ${n}! 😍`, `${n} — моя мечта 💭`, `Мне так нравится ${n}… 💕`, `Посмотри: ${n}! Хочу-хочу! 🥺`, `${n}… Вот бы примерить! 👗`]);
+  if (it.c === 'room') return rnd([`Давай купим комнату ${n}? Там будет так уютно! 🏡`, `Я мечтаю о новой комнате: ${n} ✨`, `Представь, у нас появится ${n}! 🥺`]);
+  if (it.c === 'pet') return rnd([`${n} — хочу такого друга! 🐾`, `Можно нам ${n}? Я буду заботиться! 🥺`, `${n} — ну какая прелесть! 💕`]);
   if (it.c === 'wall' || it.c === 'floor') return rnd([`${n} — вот бы у нас было так! 🎨`, `Давай сделаем ремонт? ${n} — такая красота! 🎨`]);
   return rnd([`${n} так украсит нашу комнату! 🏡`, `Представь, у нас дома — ${n}! ✨`, `Хочу, чтобы у нас было это: ${n} 💭`]);
 }
@@ -288,7 +329,7 @@ function heroPhrase(auto) {
 function say(text) {
   $$('.say', stage).forEach(x => x.remove());
   const b = document.createElement('div'); b.className = 'say'; b.textContent = text;
-  b.style.left = clamp(S.room.hero.x, 80, 280) / 3.6 + '%'; b.style.top = (S.room.hero.y - HERO_H - 4) / 4.8 + '%';
+  b.style.left = clamp(RM().hero.x, 80, 280) / 3.6 + '%'; b.style.top = (RM().hero.y - HERO_H - 4) / 4.8 + '%';
   stage.appendChild(b); stage.classList.add('talking');
   clearTimeout(sayTimer); sayTimer = setTimeout(() => { b.remove(); stage.classList.remove('talking'); }, Math.max(2800, text.length * 65));
 }
@@ -309,12 +350,12 @@ stage.addEventListener('click', e => {
 });
 function openSurfaces() {
   const own = c => ITEMS.filter(it => it.c === c && S.owned[it.id]);
-  const row = (c, cur) => `<div class="swrow">${own(c).map(it => `<button class="swb ${cur === it.id ? 'on' : ''}" data-id="${it.id}" aria-label="${esc(it.n)}"><div class="swatch" style="background-image:${tileURL(it)};background-size:${it.tw * 0.8}px ${it.th * 0.8}px"></div></button>`).join('')}</div>`;
-  openSheet(`<h3>Обои и пол</h3><label class="lb">Обои</label>${row('wall', S.room.wall)}<label class="lb">Пол</label>${row('floor', S.room.floor)}
+  const row = (c, cur) => `<div class="swrow">${own(c).map(it => `<button class="swb ${cur === it.id ? 'on' : ''}" data-id="${it.id}" aria-label="${esc(it.n)}"><div class="swatch" style="background-image:${tileURL(it)};background-size:${bgSize(it, 0.8)}"></div></button>`).join('')}</div>`;
+  openSheet(`<h3>Обои и пол</h3><label class="lb">Обои</label>${row('wall', RM().wall)}<label class="lb">Пол</label>${row('floor', RM().floor)}
     <p class="note">Больше обоев и полов — в магазине, во вкладке «Обои и пол».</p><div class="acts"><button class="btn lav wide" id="toShopS">🛍️ В магазин</button></div>`, body => {
     body.onclick = e => {
       const b = e.target.closest('.swb');
-      if (b) { const it = ITEM[b.dataset.id]; S.room[it.c] = it.id; save(); applySurfaces(); Snd.tap(); $$('.swb', body).forEach(x => { if (ITEM[x.dataset.id].c === it.c) x.classList.toggle('on', x === b); }); }
+      if (b) { const it = ITEM[b.dataset.id]; RM()[it.c] = it.id; save(); applySurfaces(); Snd.tap(); $$('.swb', body).forEach(x => { if (ITEM[x.dataset.id].c === it.c) x.classList.toggle('on', x === b); }); }
       if (e.target.id === 'toShopS') { closeSheet(); shopTab = 'surface'; shopStyle = 'all'; go('shop'); }
     };
   });
@@ -412,7 +453,9 @@ $('#fab').onclick = () => { Snd.tap(); openTaskSheet(null); };
 /* =========================================================
    МАГАЗИН
    ========================================================= */
-const SHOP_TABS = [['clothes', 'Одежда'], ['furniture', 'Мебель'], ['decor', 'Декор'], ['surface', 'Обои и пол']];
+const SHOP_TABS = [['clothes', 'Одежда'], ['room', 'Комнаты'], ['furniture', 'Мебель'], ['decor', 'Декор'], ['pet', 'Зверята'], ['surface', 'Обои']];
+const RM_CHIPS = [['all', 'Все комнаты'], ['home', '🛏️ Спальня'], ['living', '🛋️ Гостиная'], ['bath', '🛁 Ванная'], ['kitchen', '🍰 Кухня'], ['out', '🌳 Двор и сад']];
+let shopRm = 'all';
 const CL_TYPES = [['all', 'Все вещи'], ['hair', 'Причёски'], ['dress', 'Платья'], ['top', 'Верх'], ['bottom', 'Низ'], ['shoes', 'Обувь'], ['acc', 'Аксессуары']];
 let shopTab = 'clothes', shopStyle = 'all', shopType = 'all';
 const inTab = it => shopTab === 'surface' ? (it.c === 'wall' || it.c === 'floor') : it.c === shopTab;
@@ -423,13 +466,15 @@ function renderShop() {
   const pool = ITEMS.filter(inTab);
   const styles = ['all', ...Object.keys(STYLE).filter(s => pool.some(it => it.st === s))];
   let chips = '';
+  if (shopTab === 'furniture' || shopTab === 'decor') chips += RM_CHIPS.filter(([k]) => k === 'all' || pool.some(it => (it.rm || 'home') === k)).map(([k, n]) => `<button class="chip ${shopRm === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('') + '<span style="flex:none;width:6px"></span>';
   if (shopTab === 'clothes') chips += CL_TYPES.map(([k, n]) => `<button class="chip ${shopType === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('') + '<span style="flex:none;width:6px"></span>';
-  chips += styles.map(s => `<button class="chip ${shopStyle === s ? 'on' : ''}" data-s="${s}" ${shopTab === 'clothes' && shopStyle !== s ? 'style="background:#FFF6FA"' : ''}>${s === 'all' ? '✦ Все стили' : STYLE[s]}</button>`).join('');
+  chips += styles.map(s => `<button class="chip ${shopStyle === s ? 'on' : ''}" data-s="${s}" ${(shopTab === 'clothes' || shopTab === 'furniture' || shopTab === 'decor') && shopStyle !== s ? 'style="background:#FFF6FA"' : ''}>${s === 'all' ? '✦ Все стили' : STYLE[s]}</button>`).join('');
   $('#shopChips').innerHTML = chips;
   let list = pool.filter(it => shopStyle === 'all' || it.st === shopStyle);
+  if ((shopTab === 'furniture' || shopTab === 'decor') && shopRm !== 'all') list = list.filter(it => (it.rm || 'home') === shopRm);
   if (shopTab === 'clothes' && shopType !== 'all') list = list.filter(it => shopType === 'acc' ? isAcc(it.s) : it.s === shopType);
   list.sort((a, b) => (!!S.owned[a.id] - !!S.owned[b.id]) || (a.p - b.p));
-  $('#shopGrid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="empty-st" style="grid-column:1/-1">В этом стиле тут пока ничего нет 🙈</div>';
+  $('#shopGrid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="empty-st" style="grid-column:1/-1">Тут пока ничего нет — попробуй другой стиль 🙈</div>';
 }
 function cardHTML(it) {
   const own = !!S.owned[it.id];
@@ -438,8 +483,8 @@ function cardHTML(it) {
     (!own && it.id === S.wish ? '<span class="badge wishb">💭 мечта</span>' : '');
   return `<button class="card r${it.r}" data-id="${it.id}">${badge}<div class="thumb st-${it.st}">${itemThumb(it)}</div><div class="cn">${esc(it.n)}</div>${price}</button>`;
 }
-$('#shopSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shopTab = b.dataset.k; shopStyle = 'all'; shopType = 'all'; Snd.tap(); renderShop(); $('#scr-shop').scrollTop = 0; });
-$('#shopChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.t) shopType = b.dataset.t; if (b.dataset.s) shopStyle = b.dataset.s; Snd.tap(); renderShop(); });
+$('#shopSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shopTab = b.dataset.k; shopStyle = 'all'; shopType = 'all'; shopRm = 'all'; Snd.tap(); renderShop(); $('#scr-shop').scrollTop = 0; });
+$('#shopChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; if (b.dataset.t) shopType = b.dataset.t; if (b.dataset.m) shopRm = b.dataset.m; if (b.dataset.s) shopStyle = b.dataset.s; Snd.tap(); renderShop(); });
 $('#shopGrid').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) { Snd.tap(); openItem(b.dataset.id); } });
 
 function wearOn(worn, it) {
@@ -449,22 +494,24 @@ function wearOn(worn, it) {
   w[it.s] = it.id; return w;
 }
 function miniRoom(wall, floor) {
-  return `<div class="mini-room"><div class="w" style="background-image:${tileURL(wall)};background-size:${wall.tw}px ${wall.th}px"></div><div class="f" style="background-image:${tileURL(floor)};background-size:${floor.tw * 0.8}px ${floor.th * 0.8}px"></div><div class="b"></div></div>`;
+  return `<div class="mini-room"><div class="w" style="background-image:${tileURL(wall)};background-size:${bgSize(wall, 1)}"></div><div class="f" style="background-image:${tileURL(floor)};background-size:${floor.tw * 0.8}px ${floor.th * 0.8}px"></div><div class="b"></div></div>`;
 }
 function openItem(id) {
   const it = ITEM[id], own = !!S.owned[id];
   let prev;
   if (it.c === 'clothes') prev = heroSVG(wearOn(S.worn, it));
-  else if (it.c === 'wall' || it.c === 'floor') prev = miniRoom(it.c === 'wall' ? it : ITEM[S.room.wall], it.c === 'floor' ? it : ITEM[S.room.floor]);
+  else if (it.c === 'wall' || it.c === 'floor') prev = miniRoom(it.c === 'wall' ? it : ITEM[RM().wall], it.c === 'floor' ? it : ITEM[RM().floor]);
+  else if (it.c === 'room') prev = roomThumb(it);
   else prev = roomItemSVG(it);
-  const cat = it.c === 'clothes' ? SLOT_NAME[it.s] : it.c === 'furniture' ? 'Мебель' : it.c === 'decor' ? 'Декор' : it.c === 'wall' ? 'Обои' : 'Пол';
+  const cat = it.c === 'clothes' ? SLOT_NAME[it.s] : it.c === 'room' ? 'Комната' : it.c === 'pet' ? 'Зверёк' : it.c === 'furniture' ? 'Мебель' : it.c === 'decor' ? 'Декор' : it.c === 'wall' ? 'Обои' : 'Пол';
+  const incl = it.c === 'room' ? `<p class="note center">В комплекте: ${[it.wall, it.floor, ...it.start.map(x => x[0])].map(i => esc(ITEM[i].n)).join(', ')}</p>` : '';
   const rt = it.r === 2 ? '<span class="tag leg">✦ Легендарное</span>' : it.r === 1 ? '<span class="tag rare">✨ Редкое</span>' : '';
   let acts;
   if (!own) {
     const can = S.coins >= it.p;
     acts = `<button class="btn ${can ? 'pri' : 'off'} wide" id="buyBtn">${can ? `Купить за ${it.p}` : `Нужно ${it.p} · не хватает ${it.p - S.coins}`} ${COIN}</button>` +
       (it.id === S.wish ? `<button class="btn lav wide" data-act="rewish">💭 Пусть ${esc(S.name)} помечтает о другом</button>` : '<button class="btn lav wide" data-act="wish">💭 Сделать мечтой</button>') +
-      (it.c === 'clothes' ? '<p class="note center">Выше — примерка: так вещь будет смотреться на героине 💕</p>' : '');
+      (it.c === 'clothes' ? '<p class="note center">Выше — примерка: так вещь будет смотреться на героине 💕</p>' : '') + incl;
   } else acts = ownActs(it);
   openSheet(`<div class="det-prev st-${it.st} r${it.r}">${prev}</div><div class="det-name">${esc(it.n)}</div>
     <div class="tags"><span class="tag">${cat}</span><span class="tag">${STYLE[it.st]}</span>${rt}${!own && it.id === S.wish ? `<span class="tag" style="background:#FFE3EC;color:#F06E9C">💭 Мечта: ${esc(S.name)}</span>` : ''}${own ?'<span class="tag" style="background:#E0F7EE;color:#2E9C74">✓ Куплено</span>' : ''}</div>
@@ -478,17 +525,19 @@ function ownActs(it) {
     const on = S.worn[it.s] === it.id;
     return (on ? (it.s === 'hair' ? '<button class="btn off wide">Уже надето ✓</button>' : '<button class="btn soft wide" data-act="unwear">Снять</button>') : '<button class="btn pri wide" data-act="wear">Надеть 💕</button>') + '<button class="btn lav wide" data-act="wardrobe">Открыть гардероб</button>';
   }
-  if (it.c === 'wall' || it.c === 'floor') return S.room[it.c] === it.id ? '<button class="btn off wide">Уже в комнате ✓</button>' : '<button class="btn pri wide" data-act="apply">Применить в комнате</button>';
-  const placed = S.room.items.some(p => p.id === it.id);
-  return placed ? '<button class="btn mint wide" data-act="room">Уже стоит в комнате · посмотреть</button>' : '<button class="btn pri wide" data-act="place">Поставить в комнату 🏡</button>';
+  if (it.c === 'room') return S.cur === it.rid ? '<button class="btn mint wide" data-act="goroom">Ты уже здесь · посмотреть 🏡</button>' : '<button class="btn pri wide" data-act="goroom">Перейти в комнату 🏡</button>';
+  if (it.c === 'wall' || it.c === 'floor') return RM()[it.c] === it.id ? '<button class="btn off wide">Уже в этой комнате ✓</button>' : `<button class="btn pri wide" data-act="apply">Применить: ${esc(ROOM_OF[S.cur].n)}</button>`;
+  const where = placedIn(it.id);
+  return where ? `<button class="btn mint wide" data-act="room">Стоит: ${ROOM_OF[where].ic} ${esc(ROOM_OF[where].n)} · посмотреть</button>` : `<button class="btn pri wide" data-act="place">Поставить: ${ROOM_OF[S.cur].ic} ${esc(ROOM_OF[S.cur].n)}</button>`;
 }
 function itemAct(it, act) {
   if (act === 'wear') { S.worn = wearOn(S.worn, it); save(); Snd.pop(); toast('Надето! Красотка 💖'); openItem(it.id); renderShop(); }
   if (act === 'unwear') { S.worn[it.s] = null; save(); Snd.tap(); openItem(it.id); }
   if (act === 'wardrobe') { closeSheet(); wrTab = it.s === 'hair' || it.s === 'dress' || it.s === 'top' || it.s === 'bottom' || it.s === 'shoes' ? it.s : 'acc'; go('wardrobe'); }
-  if (act === 'apply') { S.room[it.c] = it.id; save(); Snd.pop(); closeSheet(); go('room'); }
+  if (act === 'apply') { RM()[it.c] = it.id; save(); Snd.pop(); closeSheet(); go('room'); }
   if (act === 'place') { closeSheet(); go('room'); setEdit(true); placeItem(it.id); renderRoomBar(); toast('Перетащи на нужное место ✨'); }
-  if (act === 'room') { closeSheet(); go('room'); }
+  if (act === 'room') { closeSheet(); const w = placedIn(it.id); if (w) S.cur = w; sel = null; go('room'); }
+  if (act === 'goroom') { closeSheet(); goRoom(it.rid); }
   if (act === 'wish') { S.wish = it.id; save(); Snd.pop(); toast(`${S.name}: «${nm(it)} — теперь моя мечта! Копим 💕»`); openItem(it.id); renderShop(); }
   if (act === 'rewish') { S.wish = pickWish(it.id); save(); Snd.tap(); const w = ITEM[S.wish]; toast(w ? `${S.name}: «Тогда хочу вот это: ${nm(w)} 💭»` : 'Мечты закончились — у нас уже всё есть! 🎉'); openItem(it.id); renderShop(); }
 }
@@ -496,11 +545,14 @@ function buy(id, btn) {
   const it = ITEM[id];
   if (S.owned[id]) return;
   if (S.coins < it.p) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); Snd.err(); toast(`Не хватает ${it.p - S.coins} — выполни ещё пару дел 💪`); return; }
-  S.coins -= it.p; S.owned[id] = true; save();
+  S.coins -= it.p; S.owned[id] = true;
+  if (it.c === 'room' && !S.rooms[it.rid]) { S.rooms[it.rid] = newRoom(it.rid, S); [it.wall, it.floor, ...it.start.map(x => x[0])].forEach(i => { S.owned[i] = true; }); }
+  save();
   Snd.buy(); confetti(it.r); setCoins(true); bumpPill();
   if (id === S.wish) { S.wish = null; ensureWish(); celebrate('💭', 'Мечта сбылась!', `${S.name} так рада: ${it.n} 💕`); }
   else if (it.r) celebrate(it.r > 1 ? '👑' : '✨', it.r > 1 ? 'Легендарная покупка!' : 'Редкая вещь твоя!', it.n);
   else toast('Покупка! Ура ✨');
+  if (it.c === 'room') toast(`Новая комната: ${it.ic} ${it.n}! Она уже в «Комнате» вверху 🏡`);
   openItem(id); renderShop();
 }
 

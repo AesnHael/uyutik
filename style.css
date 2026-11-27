@@ -303,3 +303,45 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
   .sheet { max-width: 480px; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .hero .h-head, .hero .h-all { animation: none; } }
+
+/* ---------- обновление 4: комнаты, двор, зверята ---------- */
+.room-tabs { flex: none; padding-bottom: 8px; margin-bottom: 2px; }
+.room-tabs .chip { height: 34px; padding: 0 13px; font-size: 13.5px; }
+.room-tabs .chip.add { background: var(--pink-l); color: var(--pink-d); }
+.stage.out { background: #A8DC8E; }
+.stage.out .base { display: none; }
+.stage.out .wall::after { background: none; }
+.seg { overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1 0 auto; padding: 0 10px; font-size: 13px; }
+.thumb > .mini-room, .wish .wt > .mini-room { position: absolute; inset: 0; border-radius: 0; }
+.det-prev > .mini-room { position: absolute; inset: 0; border-radius: 0; }
+.mini-room.out .b { display: none; }
+.mini-room .ic { position: absolute; left: 50%; bottom: 10%; width: 52%; transform: translateX(-50%); }
+.mini-room .ic svg { width: 100%; height: auto; overflow: visible; }
+.wag { animation: wag .45s ease-in-out infinite alternate; transform-box: view-box; }
+@keyframes wag { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+.ear { animation: ear 3.2s ease-in-out infinite; transform-box: view-box; }
+@keyframes ear { 0%, 78%, 100% { transform: rotate(0); } 84% { transform: rotate(-14deg); } 90% { transform: rotate(5deg); } }
+.swing { animation: swing 2.8s ease-in-out infinite; transform-box: view-box; }
+@keyframes swing { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-8deg); } }
+.bob { animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2.5px); } }
+.fly { animation: fly 5s ease-in-out infinite; }
+@keyframes fly { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(9px, -6px); } 66% { transform: translate(-6px, -2px); } }
+.flap { animation: flap .32s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes flap { to { transform: scaleY(.35); } }
+.flapx { animation: flapx .28s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes flapx { to { transform: scaleX(.35); } }
+.fall { animation: fall 4.6s linear infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+@keyframes fall { 0% { transform: translate(0, -30px) rotate(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-16px, 46px) rotate(220deg); opacity: 0; } }
+.ripple { animation: ripple 2.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ripple { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+.jet { animation: jet .7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes jet { to { transform: scaleY(.8); } }
+.drop { animation: drop 1.1s linear infinite; }
+@keyframes drop { 0% { transform: translateY(-4px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+.wheel { animation: wheel 2.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes wheel { to { transform: rotate(360deg); } }
+.steam { animation: steam 2.6s ease-in-out infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: .85; } 100% { opacity: 0; transform: translateY(-9px); } }
