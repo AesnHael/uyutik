@@ -16,6 +16,7 @@ const DEFS = `
 <linearGradient id="gMirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2F9FF"/><stop offset="1" stop-color="#C9DDF2"/></linearGradient>
 <linearGradient id="gMermaid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FF0E6"/><stop offset=".45" stop-color="#7FB8F5"/><stop offset=".75" stop-color="#B79CF2"/><stop offset="1" stop-color="#F5A8D8"/></linearGradient>
 <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFF0FF"/><stop offset="1" stop-color="#8FD0F5"/></linearGradient>
+<linearGradient id="gRose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9E5"/><stop offset=".6" stop-color="#FBC1D3"/><stop offset="1" stop-color="#F6A9C1"/></linearGradient>
 <linearGradient id="gDisco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D6D9E8"/><stop offset="1" stop-color="#9EA3BD"/></linearGradient>
 `;
 
@@ -354,6 +355,75 @@ SURFACES.push(
   { id: 'wp_arches', n: 'Арки в стиле бохо', c: 'wall', p: 160, st: 'clean', tw: 52, th: 60, svg: svgTile(52, 60, `<rect width='52' height='60' fill='#F4ECE2'/><path d='M8 46 L8 30 A10 10 0 0 1 28 30 L28 46' fill='none' stroke='#D9967A' stroke-width='2.4'/><path d='M12 46 L12 31 A6 6 0 0 1 24 31 L24 46' fill='none' stroke='#EBC9A8' stroke-width='2'/><circle cx='40' cy='16' r='5' fill='#A8B89A' opacity='.8'/><path d='M34 52 Q40 48 46 52' stroke='#C9A27E' stroke-width='1.4' fill='none'/>`) },
   { id: 'wp_rainbow', n: 'Радужные полоски', c: 'wall', p: 450, r: 1, st: 'pastel', tw: 60, th: 12, svg: svgTile(60, 12, `<rect width='10' height='12' fill='#FFD1DF'/><rect x='10' width='10' height='12' fill='#FFE3C4'/><rect x='20' width='10' height='12' fill='#FFF3BF'/><rect x='30' width='10' height='12' fill='#D6F5E6'/><rect x='40' width='10' height='12' fill='#D9ECFF'/><rect x='50' width='10' height='12' fill='#E8DFFF'/>`) },
   { id: 'wp_silk', n: 'Жемчужный шёлк', c: 'wall', p: 650, st: 'lux', tw: 30, th: 30, svg: svgTile(30, 30, `<rect width='30' height='30' fill='#F7E6E8'/><rect x='14' width='1.2' height='30' fill='#DDBB76'/><rect x='4' width='5' height='30' fill='#FFFFFF' opacity='.35'/><circle cx='14.6' cy='15' r='2' fill='#FFFDF6'/>`) }
+);
+
+/* =========================================================
+   ОБНОВЛЕНИЕ 3: одежда чуть дороже + платья по картинкам
+   ========================================================= */
+CLOTHES.forEach(it => { if (it.p > 0) it.p = Math.round(it.p * 1.3 / 5) * 5; });
+
+/* пышный слой юбки с волнистым краем */
+function ruffle(y0, y1, wT, wB, n, f, dep = 6, cls = 'o') {
+  let d = `M${100 - wT} ${y0} L${100 + wT} ${y0} L${100 + wB} ${y1}`;
+  const step = (2 * wB) / n;
+  for (let i = 0; i < n; i++) {
+    const x1 = 100 + wB - step * i, x2 = x1 - step, mx = (x1 + x2) / 2;
+    d += ` Q${mx.toFixed(1)} ${y1 + dep} ${x2.toFixed(1)} ${y1}`;
+  }
+  return `<path class="${cls}" d="${d} Z" fill="${f}"/>`;
+}
+const bubble = (x, y, r, i) => `<g class="tw" style="animation-delay:${(i * 0.4).toFixed(1)}s"><circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,255,255,.35)" stroke="#BFD6F2" stroke-width="1"/>` +
+  `<path d="M${x - r * 0.55} ${y - r * 0.1} Q${x - r * 0.5} ${y - r * 0.55} ${x - r * 0.05} ${y - r * 0.6}" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></g>`;
+const feathers = (x, y, dir) => [[-6, -3, -35], [-8, 4, 10], [-2, -7, -70], [1, 5, 45], [4, -2, -10]].map(([dx, dy, a]) =>
+  E(x + dx * dir, y + dy, 7.5, 3.6, '#FFFFFF', `transform="rotate(${a * dir} ${x + dx * dir} ${y + dy})"`)).join('');
+const ARM_PATH = [ARM_L, ARM_R];
+const SW_BODY = 'M79 157 Q100 151 121 157 Q129 162 130 172 L131 244 Q100 249 69 244 L70 172 Q71 162 79 157 Z';
+
+CLOTHES.push(
+  { id: 'dr_petal', n: 'Платье-пачка «Лепесток»', s: 'dress', p: 450, st: 'pastel', vb: '36 140 128 130', L: {
+      tp: ruffle(204, 258, 22, 46, 6, '#FFB8CF', 7) + ruffle(204, 247, 22, 39, 5, '#FFCADB', 6) + ruffle(204, 234, 22, 31, 4, '#FFDDE8', 5) +
+        st('M84 212 Q80 232 72 250 M100 214 L100 250 M116 212 Q122 232 128 250', '#F7AFC6', 1.2, 'opacity=".8"') +
+        st('M84 172 L83 159', '#FFC9DA', 2.4) + st('M116 172 L117 159', '#FFC9DA', 2.4) +
+        P('M80 174 Q90 167 100 175 Q110 167 120 174 L119 206 L100 214 L81 206 Z', '#FFD3E0') +
+        st('M90 178 L91 207 M110 178 L109 207', '#F7AFC6', 1.1) + st('M86 180 Q88 190 86 200', '#fff', 1.6, 'opacity=".7"') } },
+  { id: 'dr_bubble', n: 'Бальное платье «Мыльный пузырь»', s: 'dress', p: 3400, r: 2, st: 'pastel', vb: '14 140 172 180', L: {
+      tp: P('M80 207 Q100 213 120 207 C140 236 160 270 168 300 Q100 316 32 300 C40 270 60 236 80 207 Z', 'url(#gRose)') +
+        Pn('M80 209 C64 236 48 268 40 298 Q60 304 76 304 C70 270 74 238 86 211 Z', 'rgba(255,255,255,.4)') +
+        Pn('M120 209 C136 236 152 268 160 298 Q140 304 124 304 C130 270 126 238 114 211 Z', 'rgba(255,255,255,.4)') +
+        [[66, 262], [86, 240], [108, 270], [130, 248], [56, 292], [96, 294], [140, 286], [118, 228]].map(([x, y]) => flower5(x, y, 2.4, 'rgba(255,255,255,.85)', '#F59AB8', '')).join('') +
+        P('M96 214 C92 236 86 256 80 276 L88 278 C94 258 98 238 100 216 Z', '#F7A9C2') + P('M104 214 C108 236 114 256 120 276 L112 278 C106 258 102 238 100 216 Z', '#F7A9C2') +
+        E(77, 169, 8, 5.5, '#FFE3EC') + E(123, 169, 8, 5.5, '#FFE3EC') +
+        P('M76 167 Q100 175 124 167 L120 207 Q100 212 80 207 Z', '#FFD3E0') +
+        [[86, 178], [94, 186], [106, 186], [114, 178], [100, 196], [88, 198], [112, 198]].map(([x, y]) => Cn(x, y, 1.3, '#fff', 'opacity=".9"')).join('') +
+        st('M76 167 Q100 175 124 167', '#FFF4F7', 2.2) + bow(100, 208, '#F7A9C2', 0.95) +
+        bubble(34, 196, 7, 0) + bubble(170, 218, 9, 1) + bubble(28, 250, 5, 2) + bubble(176, 264, 6, 3) + bubble(160, 176, 4.5, 4) } },
+  { id: 'dr_sweater', n: 'Свитер-платье «Звёздочка»', s: 'dress', p: 390, st: 'pastel', L: {
+      sl: sleeves('#FFD3E0', 62, 23) + ARM_PATH.map(d => `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-dasharray="7 7" stroke-dashoffset="-3"/>`).join('') +
+        cuffs('#F4B7CB', 62, 23, 8) + star5(64, 204, 6.5, 2.8, '#FFF1B8') + star5(136, 200, 6.5, 2.8, '#FFF1B8'),
+      tp: P(SW_BODY, '#FFD3E0') + `<clipPath id="cpSw"><path d="${SW_BODY}"/></clipPath><g clip-path="url(#cpSw)">` +
+        [164, 188, 212, 236].map(y => Rn(60, y, 80, 12, 0, '#FFFFFF')).join('') + `</g>` +
+        R(68, 238, 64, 10, 4, '#F4B7CB') + [74, 82, 90, 98, 106, 114, 122].map(x => st(`M${x + 2} 240 L${x + 2} 246`, '#E79CB6', 1)).join('') +
+        P('M86 156 L100 182 L114 156 L118 160 L100 190 L82 160 Z', '#F4B7CB') + P('M86 155 L99 168 L88 172 L82 160 Z', '#FFFFFF') + P('M114 155 L101 168 L112 172 L118 160 Z', '#FFFFFF') +
+        R(108, 196, 13, 11, 2, '#FFE9F0') + heart(114.5, 201, 2.6, '#FF8FB3', '') + star5(86, 214, 9, 4, '#FFF1B8') } },
+  { id: 'dr_ballerina', n: 'Платье-балерина «Пёрышко»', s: 'dress', p: 950, r: 1, st: 'pastel', vb: '36 140 128 130', L: {
+      lg: ost(LEG_L, '#FFFFFF', 13) + ost(LEG_R, '#FFFFFF', 13),
+      tp: ruffle(206, 252, 22, 44, 7, 'rgba(255,255,255,.92)', 5) +
+        st('M80 212 Q72 240 74 270', '#FFB0C8', 4) + st('M86 212 Q84 236 88 262', '#FFC9DA', 3) +
+        P('M80 206 L120 206 C140 214 146 232 138 240 Q100 250 62 240 C54 232 60 214 80 206 Z', '#FFC2D4') +
+        [68, 84, 100, 116, 132].map(x => E(x, 241, 9, 6, '#FFB0C8') + st(`M${x} 247 L${x} 254`, '#F08DB0', 1.2) + R(x - 1.6, 253, 3.2, 5, 1.5, '#F08DB0')).join('') +
+        st('M84 214 Q80 226 76 236 M100 214 L100 238 M116 214 Q120 226 124 236', '#F7A9C2', 1.3) +
+        P('M80 172 Q90 166 100 172 Q110 166 120 172 L119 208 Q100 214 81 208 Z', '#FFC2D4') +
+        st('M96 176 L104 182 L96 188 L104 194 L96 200 L104 206', '#FFFFFF', 1.4) + st('M96 176 L96 206 M104 176 L104 206', '#F08DB0', 1) +
+        feathers(78, 168, 1) + feathers(122, 168, -1) + bow(122, 208, '#FF9EBB', 0.5) } },
+  { id: 'sh_legwarmers', n: 'Гетры с сердечками и платформы', s: 'shoes', p: 260, st: 'pastel', vb: '72 252 56 60', L: {
+      sh: P('M80 262 L98 262 L97 294 L80 294 Z', '#CFE3F7') + P('M102 262 L120 262 L120 294 L103 294 Z', '#CFE3F7') +
+        R(79, 258, 20, 7, 3, '#B9D4EF') + R(101, 258, 20, 7, 3, '#B9D4EF') +
+        heart(89, 274, 3, '#FF9EBB', '') + heart(111, 274, 3, '#FF9EBB', '') + star4(85, 284, 2.2, '#fff') + star4(115, 284, 2.2, '#fff') +
+        st('M80 279 L97 289 M120 279 L103 289', '#3A3040', 2) + R(79, 300, 19, 7, 2.5, '#2E2632') + R(102, 300, 19, 7, 2.5, '#2E2632') + shoes('#3A3040', '#1E1824') +
+        st('M84 293 L92 292 M108 292 L116 293', '#fff', 1.2, 'opacity=".5"') } },
+  { id: 'sh_strap', n: 'Туфельки на ремешке', s: 'shoes', p: 300, st: 'pastel', L: {
+      sh: st('M80 300 L80 306', '#F08DB0', 3) + st('M120 300 L120 306', '#F08DB0', 3) + shoes('#FFB3CC', '#F08DB0') +
+        st('M81 286 L97 286', '#F08DB0', 2) + st('M103 286 L119 286', '#F08DB0', 2) + bow(89, 286, '#FF9EBB', 0.28) + bow(111, 286, '#FF9EBB', 0.28) } }
 );
 
 /* ---------- общий реестр ---------- */
