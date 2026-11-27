@@ -1,6 +1,6 @@
 /* Уютик — service worker: кэширует всё приложение для работы без интернета.
    При изменении файлов увеличь номер версии, чтобы телефон скачал обновление. */
-const VERSION = 'uyutik-v4';
+const VERSION = 'uyutik-v5';
 const ASSETS = [
   './',
   './index.html',

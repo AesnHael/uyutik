@@ -606,6 +606,27 @@ function celebrate(e, t1, t2) {
 const SHARE_IC = `<svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>`;
 const installSteps = () => `<ol class="steps"><li>Открой эту страницу в <b>Safari</b></li><li>Нажми ${SHARE_IC} <b>«Поделиться»</b> внизу экрана</li><li>Выбери <b>«На экран «Домой»»</b> → <b>«Добавить»</b></li></ol>`;
 function exportCode() { return 'UYUTIK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+/* Терпеливо читаем код копии: лишний текст до/после, переносы строк, пробелы,
+   невидимые символы из Заметок/мессенджеров и «умная» пунктуация не мешают. */
+function parseBackup(raw) {
+  let t = String(raw || '').normalize('NFKC');
+  const up = t.toUpperCase(), i = up.indexOf('UYUTIK1');
+  if (i >= 0) t = t.slice(i + 7).replace(/^[\s\u00A0\u200B-\u200D\u2028\u2029\u2060\uFEFF]*[:\uFF1A]?/, '');
+  else { const j = t.indexOf('eyJ'); if (j >= 0) t = t.slice(j); }
+  const m = t.match(/^[A-Za-z0-9+/=_\-\s\u00A0\u200B-\u200D\u2028\u2029\u2060\uFEFF]+/);
+  if (m) t = m[0];
+  const parts = t.split(/[\s]+/).filter(Boolean);
+  // если после кода приписано слово латиницей — отбрасываем хвост по кусочку
+  for (let n = parts.length; n > 0; n--) {
+    let s = parts.slice(0, n).join('').replace(/[^A-Za-z0-9+/=_-]/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+/g, '');
+    while (s.length % 4) s += '=';
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(s))));
+      if (data && typeof data === 'object' && typeof data.coins === 'number') return data;
+    } catch (e) {}
+  }
+  throw new Error('bad');
+}
 function openSettings() {
   const L = lvlInfo(S.xp), ownedCnt = ITEMS.filter(it => S.owned[it.id] && it.p > 0).length, total = ITEMS.filter(it => it.p > 0).length;
   openSheet(`<h3>Настройки</h3>
@@ -617,7 +638,8 @@ function openSettings() {
     <p class="note" style="margin:0 4px">Весь прогресс хранится только на этом устройстве. Скопируй код и сохрани его в Заметках — по нему можно восстановить всё на новом телефоне.</p>
     <div class="acts"><button class="btn lav wide" id="bCopy">📋 Скопировать код копии</button>
     <textarea class="inp" id="bText" placeholder="Вставь сюда код копии, чтобы восстановить прогресс"></textarea>
-    <button class="btn soft wide" id="bLoad">Восстановить из кода</button>
+    <button class="btn soft wide" id="bPaste">📥 Вставить код из буфера и восстановить</button>
+    <button class="btn soft wide" id="bLoad">Восстановить из кода в поле</button>
     <button class="btn danger wide" id="bReset">Начать заново</button></div>
     <p class="note center">Уютик · работает без интернета</p>`, body => {
     $('#sName', body).oninput = e => { S.name = e.target.value.trim() || 'Лина'; save(); };
@@ -627,14 +649,24 @@ function openSettings() {
       try { await navigator.clipboard.writeText(code); toast('Код скопирован! Сохрани его в Заметках 📝'); }
       catch (e) { ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
     };
-    $('#bLoad', body).onclick = () => {
-      const v = $('#bText', body).value.trim();
+    const restore = v => {
       try {
-        if (!v.startsWith('UYUTIK1:')) throw 0;
-        const data = JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));
-        if (!data || typeof data.coins !== 'number') throw 0;
+        const data = parseBackup(v);
         localStorage.setItem(KEY, JSON.stringify(data)); S = load(); save(); closeSheet(); shownCoins = null; setCoins(); updMeta(); renderTab(); toast('Прогресс восстановлен 💖');
-      } catch (e) { Snd.err(); toast('Код не подошёл — проверь, что скопирован целиком'); }
+        return true;
+      } catch (e) { Snd.err(); toast('Код не подошёл — проверь, что скопирован целиком'); return false; }
+    };
+    $('#bLoad', body).onclick = () => {
+      const v = $('#bText', body).value;
+      if (!v.trim()) { Snd.err(); toast('Сначала вставь код в поле 👆'); return; }
+      restore(v);
+    };
+    $('#bPaste', body).onclick = async () => {
+      let v = '';
+      try { v = await navigator.clipboard.readText(); } catch (e) {}
+      if (!v || !v.trim()) { const ta = $('#bText', body); ta.focus(); toast('Не получилось прочитать буфер — зажми поле и нажми «Вставить»'); return; }
+      $('#bText', body).value = v;
+      restore(v);
     };
     let arm = 0; const rb = $('#bReset', body);
     rb.onclick = () => {
