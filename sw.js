@@ -1,6 +1,6 @@
 /* Уютик — service worker: кэширует всё приложение для работы без интернета.
    При изменении файлов увеличь номер версии, чтобы телефон скачал обновление. */
-const VERSION = 'uyutik-v1';
+const VERSION = 'uyutik-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -15,7 +15,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' — берём свежие файлы с сервера, а не из кэша браузера
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

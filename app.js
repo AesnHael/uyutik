@@ -25,7 +25,7 @@ const SPARK = c => `<svg viewBox="0 0 20 20"><path d="M10 0Q10 10 20 10Q10 10 10
 const MILESTONES = { 3: 15, 7: 50, 14: 100, 21: 150, 30: 300, 50: 400, 75: 500, 100: 1000 };
 function defaultState() {
   return {
-    v: 1, name: 'Мила', coins: 50, xp: 0, best: 0, welcomed: false,
+    v: 1, name: 'Лина', coins: 50, xp: 0, best: 0, welcomed: false,
     tasks: [
       { id: uid(), title: 'Выпить стакан воды 💧', pts: 5, daily: true, d: null },
       { id: uid(), title: 'Зарядка или прогулка', pts: 15, daily: true, d: null },
@@ -47,6 +47,7 @@ function load() {
   s.room = Object.assign({}, d.room, s.room);
   s.set = Object.assign({}, d.set, s.set);
   ITEMS.forEach(it => { if (it.p === 0) s.owned[it.id] = true; });
+  if (s.name === 'Мила') s.name = 'Лина'; // героиню переименовали — прогресс остаётся
   s.room.items = (s.room.items || []).filter(p => ITEM[p.id]);
   return s;
 }
@@ -567,7 +568,7 @@ function openSettings() {
     <button class="btn soft wide" id="bLoad">Восстановить из кода</button>
     <button class="btn danger wide" id="bReset">Начать заново</button></div>
     <p class="note center">Уютик · работает без интернета</p>`, body => {
-    $('#sName', body).oninput = e => { S.name = e.target.value.trim() || 'Мила'; save(); };
+    $('#sName', body).oninput = e => { S.name = e.target.value.trim() || 'Лина'; save(); };
     $('#sndRow', body).onclick = () => { S.set.sound = !S.set.sound; save(); $('#sndSw', body).classList.toggle('on', S.set.sound); Snd.tap(); };
     $('#bCopy', body).onclick = async () => {
       const code = exportCode(), ta = $('#bText', body);
@@ -623,7 +624,28 @@ setInterval(() => {
   else if (m !== lastMin && tab === 'room' && !drag && !editMode) renderRoom();
   lastMin = m;
 }, 20000);
+/* ---------- автообновление ----------
+   Когда на сайте появляется новая версия, новый service worker скачивает её в фоне
+   и берёт управление — тогда страница один раз перезагружается и сразу показывает новое.
+   Прогресс (localStorage) при этом не трогается. */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  const busy = () => sheet.classList.contains('show') || !!drag || editMode;
+  const reloadWhenFree = () => {
+    if (reloading) return;
+    if (busy()) { setTimeout(reloadWhenFree, 1500); return; }
+    reloading = true; save();
+    try { sessionStorage.setItem('uyutik_updated', '1'); } catch (e) { }
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) reloadWhenFree(); });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      // iPhone часто не перезапускает приложение, а «будит» его — проверяем обновление и при возврате
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { }); });
+    }).catch(() => { });
+  });
+  try { if (sessionStorage.getItem('uyutik_updated')) { sessionStorage.removeItem('uyutik_updated'); setTimeout(() => toast('Игра обновилась ✨ Прогресс на месте'), 600); } } catch (e) { }
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });

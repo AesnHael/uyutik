@@ -130,6 +130,11 @@ main { flex: 1; position: relative; overflow: hidden; }
 @keyframes flame { from { transform: scale(1, 1) skewX(0); } to { transform: scale(.94, 1.08) skewX(3deg); } }
 .tail { animation: tail 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
 @keyframes tail { 50% { transform: rotate(-12deg); } }
+.fish { animation: fish 6s ease-in-out infinite; }
+.fish.f2 { animation-duration: 4.5s; animation-direction: reverse; }
+@keyframes fish { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(14px, 3px); } }
+.spin { animation: spin 1.6s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes spin { 50% { transform: scaleX(.92); } }
 .zz { animation: zz 2.6s ease-in-out infinite; }
 @keyframes zz { 0% { opacity: 0; transform: translate(0, 4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -6px); } }
 

@@ -14,6 +14,8 @@ const DEFS = `
 <radialGradient id="gGlowPink"><stop offset="0" stop-color="#FF9EC4" stop-opacity=".7"/><stop offset="1" stop-color="#FF9EC4" stop-opacity="0"/></radialGradient>
 <linearGradient id="gFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6A3D"/><stop offset=".55" stop-color="#FFB547"/><stop offset="1" stop-color="#FFF2A8"/></linearGradient>
 <linearGradient id="gMirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2F9FF"/><stop offset="1" stop-color="#C9DDF2"/></linearGradient>
+<linearGradient id="gMermaid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FF0E6"/><stop offset=".45" stop-color="#7FB8F5"/><stop offset=".75" stop-color="#B79CF2"/><stop offset="1" stop-color="#F5A8D8"/></linearGradient>
+<linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFF0FF"/><stop offset="1" stop-color="#8FD0F5"/></linearGradient>
 <linearGradient id="gDisco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D6D9E8"/><stop offset="1" stop-color="#9EA3BD"/></linearGradient>
 `;
 
@@ -205,6 +207,154 @@ const SURFACES = [
   { id: 'fl_white', n: 'Белый паркет', c: 'floor', p: 140, st: 'winter', tw: 120, th: 32, svg: svgTile(120, 32, `<rect width='120' height='32' fill='#F4F1EC'/><rect y='15' width='120' height='1.5' fill='#E2DCD3'/><rect y='31' width='120' height='1.5' fill='#E2DCD3'/><rect x='56' width='1.5' height='16' fill='#E2DCD3'/><rect x='16' y='16' width='1.5' height='16' fill='#E2DCD3'/>`) },
   { id: 'fl_marble', n: 'Мрамор с золотом', c: 'floor', p: 600, r: 1, st: 'lux', tw: 100, th: 100, svg: svgTile(100, 100, `<rect width='100' height='100' fill='#F8F6F3'/><path d='M0 30 Q30 40 50 20 T100 30' stroke='#DCD5CE' stroke-width='1.4' fill='none'/><path d='M0 80 Q20 60 50 75 T100 80' stroke='#E3B95E' stroke-width='.9' fill='none'/><path d='M60 0 Q55 30 70 50 T80 100' stroke='#E5E0DA' stroke-width='1' fill='none'/><rect width='100' height='100' fill='none' stroke='#EFEAE4' stroke-width='1.5'/>`) }
 ];
+
+/* =========================================================
+   ОБНОВЛЕНИЕ 2: новые вещи и обои
+   ========================================================= */
+function flower5(cx, cy, r, petal, center = '#FFE08A', cls = 'o') {
+  let s = '';
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; s += `<circle class="${cls}" cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${(r * 0.75).toFixed(1)}" fill="${petal}"/>`; }
+  return s + `<circle cx="${cx}" cy="${cy}" r="${(r * 0.6).toFixed(1)}" fill="${center}"/>`;
+}
+const curl = (x, y, r) => C(x, y, r, HAIR) + st(`M${x - r * 0.4} ${y} Q${x} ${y - r * 0.6} ${x + r * 0.4} ${y + r * 0.1}`, HAIR_S, 1.4);
+
+CLOTHES.push(
+  /* причёска */
+  { id: 'hair_curls', n: 'Пышные кудряшки', s: 'hair', p: 450, r: 1, st: 'pastel', vb: '10 18 180 236', L: {
+      hb: P('M50 74 C20 100 22 150 30 180 C20 196 28 222 46 226 C56 240 72 232 80 240 C92 248 108 248 120 240 C128 232 144 240 154 226 C172 222 180 196 170 180 C178 150 180 100 150 74 Z', HAIR) +
+        [[30, 150, 11], [26, 190, 12], [42, 222, 12], [68, 236, 12], [100, 242, 12], [132, 236, 12], [158, 222, 12], [174, 190, 12], [170, 150, 11], [40, 112, 11], [160, 112, 11]].map(([x, y, r]) => curl(x, y, r)).join(''),
+      hf: curl(46, 118, 9) + curl(44, 140, 9) + curl(52, 160, 9) + curl(154, 118, 9) + curl(156, 140, 9) + curl(148, 160, 9) + FRINGE_FULL + curl(74, 46, 8) + curl(126, 46, 8) } },
+  /* верх */
+  { id: 'top_sailor', n: 'Матросская блузка', s: 'top', p: 130, st: 'pastel', L: {
+      sl: sleeves('#FFFFFF', 22, 18) + cuffs('#7FA6DA', 22, 18, 4),
+      tp: torso('#FFFFFF', 218) + P('M79 158 L100 188 L121 158 L127 167 L100 198 L73 167 Z', '#7FA6DA') + st('M77 163 L100 193 L123 163', '#fff', 1.4) + bow(100, 190, '#F0506A', 0.5) } },
+  { id: 'top_jacket', n: 'Джинсовая куртка', s: 'top', p: 160, st: 'basic', L: {
+      sl: sleeves('#7FA6DA', 58) + cuffs('#6A92C8', 58),
+      tp: torso('#FFFFFF', 214) + P('M80 158 Q86 160 92 164 L97 226 Q85 228 73 224 L71 172 Q72 162 80 158 Z', '#7FA6DA') + P('M120 158 Q114 160 108 164 L103 226 Q115 228 127 224 L129 172 Q128 162 120 158 Z', '#7FA6DA') +
+        P('M82 158 L92 164 L88 176 L78 168 Z', '#6A92C8') + P('M118 158 L108 164 L112 176 L122 168 Z', '#6A92C8') + R(78, 184, 13, 10, 2, '#8DB4E6') + R(109, 184, 13, 10, 2, '#8DB4E6') +
+        st('M75 214 L96 214 M104 214 L125 214', '#F3D9B1', 1.2, 'stroke-dasharray="2 2"') + C(95, 196, 1.8, 'url(#gGold)') + C(95.6, 208, 1.8, 'url(#gGold)') } },
+  { id: 'top_corset', n: 'Корсетный топ', s: 'top', p: 300, st: 'lux', L: {
+      sl: sleeves('#FFF3F6', 40, 18),
+      tp: P('M80 168 Q90 162 100 170 Q110 162 120 168 L123 214 Q100 219 77 214 Z', '#F6CFDB') + st('M80 168 Q90 162 100 170 Q110 162 120 168', 'url(#gGold)', 2.2) +
+        st('M96 174 L104 180 L96 186 L104 192 L96 198 L104 204 L96 210', '#C98A9E', 1.3) + st('M86 172 L85 212 M114 172 L115 212', '#EAB3C4', 1.2) + bow(100, 213, '#C98A9E', 0.35) } },
+  /* низ */
+  { id: 'bot_denim_skirt', n: 'Джинсовая мини', s: 'bottom', p: 70, st: 'basic', L: {
+      bt: skirt('#8FB6E6', 208, 240, 5) + band('#7AA3D9', 208) + st('M100 214 L100 238', '#6E98CF', 1.3) + st('M80 216 Q86 221 90 214 M120 216 Q114 221 110 214', '#6E98CF', 1.2) + C(100, 211, 1.6, 'url(#gGold)') } },
+  /* платья */
+  { id: 'dr_tennis', n: 'Теннисное платье', s: 'dress', p: 210, st: 'clean', L: {
+      tp: skirt('#FFFFFF', 206, 246, 10) + pleats(206, 246, 10, '#E6E1EA', 7) + st('M67 242 Q100 251 133 242', '#7DD6B5', 2) + torso('#FFFFFF', 212) +
+        P('M88 156 L100 170 L112 156 L114 162 L100 176 L86 162 Z', '#F2F7F4') + st('M100 170 L100 186', '#D9E6DF', 1.4) + C(100, 180, 1.4, '#7DD6B5') } },
+  { id: 'dr_sakura', n: 'Платье «Сакура»', s: 'dress', p: 280, st: 'pastel', L: {
+      sl: sleeves('#FFD6E3', 20, 18),
+      tp: skirt('#FFD6E3', 206, 262, 16) + torso('#FFD6E3', 212) + band('#FF8FB3', 206, 6) + bow(112, 209, '#FF8FB3', 0.45) +
+        [[86, 182], [112, 190], [80, 232], [100, 244], [122, 228], [70, 256], [130, 254], [92, 218]].map(([x, y]) => flower5(x, y, 2.6, '#FFFFFF', '#FF8FB3', '')).join('') } },
+  { id: 'dr_fairy', n: 'Платье «Лесная фея»', s: 'dress', p: 340, st: 'autumn', L: {
+      sl: sleeves('rgba(200,232,190,.8)', 58, 16),
+      tp: P('M76 206 L124 206 L138 258 L130 252 L124 266 L114 254 L104 268 L96 254 L86 268 L76 254 L70 264 L62 258 Z', '#8DB87E') + torso('#8DB87E', 212) +
+        st('M76 208 Q100 214 124 208', '#C9844F', 3) + leaf(90, 214, -110, 0.32, '#B7D99C') + leaf(110, 214, 110, 0.32, '#B7D99C') + flower5(100, 166, 3, '#FFF4E0', '#E9A35A', '') + flower5(84, 240, 2.4, '#FFE08A', '#E9806A', '') + flower5(116, 232, 2.4, '#FFF4E0', '#E9A35A', '') } },
+  { id: 'dr_mermaid', n: 'Платье «Русалочка»', s: 'dress', p: 2800, r: 2, st: 'lux', vb: '36 140 128 175', L: {
+      tp: P('M80 170 Q100 178 120 170 L123 210 C126 236 120 262 128 284 C140 296 150 300 156 306 Q100 314 44 306 C50 300 60 296 72 284 C80 262 74 236 77 210 Z', 'url(#gMermaid)') +
+        [196, 210, 224, 238, 252, 266].map((y, j) => { let s = ''; for (let x = 82 + (j % 2) * 4; x < 120; x += 8) s += st(`M${x} ${y} Q${x + 4} ${y + 5} ${x + 8} ${y}`, '#FFFFFF', 1, 'opacity=".45"'); return s; }).join('') +
+        st('M60 298 Q80 290 92 306 M140 298 Q120 290 108 306', '#FFFFFF', 1.4, 'opacity=".6"') +
+        (() => { let s = ''; for (let i = 0; i <= 8; i++) { const [x, y] = qpt(80, 170, 100, 180, 120, 170, i / 8); s += C(x.toFixed(1), y.toFixed(1), 2, '#FFFDF6'); } return s; })() +
+        [[92, 200], [110, 230], [88, 262], [118, 280], [70, 300], [130, 302]].map(([x, y], i) => star4(x, y, 3.2, '#FFFFFF', `class="tw" style="animation-delay:${i * 0.3}s"`)).join('') } },
+  /* обувь */
+  { id: 'sh_sandals', n: 'Сандалии с цветочками', s: 'shoes', p: 60, st: 'pastel', L: {
+      sh: shoes(SKIN, '#F3D9B1') + st('M81 296 L96 292 M104 292 L119 296', '#FF9EBB', 2.6) + flower5(89, 293, 1.8, '#FFFFFF', '#FF8FB3', '') + flower5(111, 293, 1.8, '#FFFFFF', '#FF8FB3', '') } },
+  { id: 'sh_rainboots', n: 'Резиновые сапожки', s: 'shoes', p: 85, st: 'autumn', L: {
+      sh: boots('#FFD35A', 268, '#E0B030') + st('M84 272 L84 290', '#FFF4C2', 2.5, 'opacity=".8"') + st('M106 272 L106 290', '#FFF4C2', 2.5, 'opacity=".8"') + C(92, 280, 2, '#FF8FB3') + C(114, 280, 2, '#FF8FB3') } },
+  /* аксессуары */
+  { id: 'acc_clips', n: 'Заколки-звёздочки', s: 'head', p: 45, st: 'pastel', L: { hd: star5(70, 72, 7, 3.2, '#FFE08A') + star5(84, 62, 5.5, 2.5, '#FFB3CC') + star5(132, 66, 6, 2.8, '#C8B5F3') } },
+  { id: 'acc_flower', n: 'Цветок в волосах', s: 'head', p: 40, st: 'pastel', L: { hd: leaf(134, 56, 60, 0.35) + leaf(134, 56, 140, 0.32) + flower5(132, 52, 6, '#FFFFFF', '#FFD35A') } },
+  { id: 'acc_santa', n: 'Колпак Санты', s: 'head', p: 70, st: 'winter', L: {
+      hd: P('M50 80 C56 36 104 16 140 32 C160 42 168 66 164 88 C158 70 150 58 138 54 C146 64 150 74 150 78 Z', '#E2505E') + P('M42 78 Q100 64 158 78 L158 94 Q100 80 42 94 Z', '#FFFFFF') + C(164, 92, 9, '#FFFFFF') } },
+  { id: 'acc_earmuffs', n: 'Меховые наушники', s: 'head', p: 110, st: 'winter', L: {
+      hd: st('M50 104 Q100 28 150 104', OL, 7) + st('M50 104 Q100 28 150 104', '#C8B5F3', 4.5) + C(47, 114, 14, '#FFFFFF') + Cn(47, 114, 8, '#FFE3EC') + C(153, 114, 14, '#FFFFFF') + Cn(153, 114, 8, '#FFE3EC') } },
+  { id: 'acc_book', n: 'Любимая книжка', s: 'bag', p: 35, st: 'clean', vb: '112 202 48 50', L: {
+      bg: R(124, 212, 24, 30, 2.5, '#A8B89A') + Rn(144, 214, 3, 26, 1, '#FFFDF6') + st('M129 220 L141 220 M129 225 L138 225', '#F7F0E6', 1.4) + heart(135, 233, 3, '#F7F0E6', '') } },
+  { id: 'acc_balloon', n: 'Шарик-сердечко', s: 'bag', p: 55, st: 'pastel', vb: '112 96 78 144', L: {
+      bg: st('M135 226 Q150 190 170 142', '#9C8A97', 1.2) + heart(172, 124, 16, '#FF8FB3') + st('M162 114 Q166 108 172 110', '#fff', 2.5, 'opacity=".8"') + Pn('M168 142 L176 142 L172 147 Z', '#F06E9C') } }
+);
+
+ROOM_ITEMS.push(
+  /* мебель */
+  { id: 'f_beanbag', n: 'Кресло-мешок', c: 'furniture', p: 160, st: 'pastel', pl: 'floor', w: 70, h: 52, svg: () =>
+      P('M6 48 C0 30 12 10 34 8 C54 6 68 22 66 40 C66 48 60 50 36 50 C20 50 10 50 6 48 Z', '#C8B5F3') + st('M20 26 Q30 34 28 46 M48 18 Q44 30 50 42', '#B09BEA', 1.6) + heart(36, 30, 6, '#FFFFFF') },
+  { id: 'f_dresser', n: 'Комод', c: 'furniture', p: 190, st: 'clean', pl: 'floor', w: 84, h: 76, svg: () =>
+      R(10, 64, 6, 10, 2, '#C9A27E') + R(68, 64, 6, 10, 2, '#C9A27E') + R(4, 22, 76, 44, 6, '#F7F1E8') + st('M6 37 L78 37 M6 51 L78 51', '#E6DACB', 1.4) +
+      [30, 44, 58].map(y => C(42, y - 1, 2, 'url(#gGold)')).join('') + R(10, 8, 14, 14, 2, '#FFFFFF') + Rn(12, 10, 10, 10, 1, '#FFE3EC') + heart(17, 15, 3, '#FF9EBB', '') +
+      P('M56 22 Q52 14 56 8 L66 8 Q70 14 66 22 Z', '#F3E9DC') + leaf(61, 8, -20, 0.35) + leaf(61, 8, 25, 0.35) },
+  { id: 'f_tea', n: 'Чайный столик', c: 'furniture', p: 130, st: 'autumn', pl: 'floor', w: 72, h: 52, svg: () =>
+      R(33, 26, 6, 22, 2, '#B98256') + E(36, 50, 16, 3, '#B98256') + E(36, 26, 32, 6, '#D9A577') +
+      P('M20 22 Q18 10 28 10 Q38 10 36 22 Z', '#FFFFFF') + st('M36 14 Q42 12 44 8', '#FFFFFF', 2.5) + st('M20 14 Q14 14 16 20', '#FFFFFF', 2.5) + C(28, 8, 2, '#FFB3CC') + Cn(28, 16, 2.4, '#FFB3CC') +
+      R(48, 15, 9, 8, 2, '#FFFFFF') + st('M57 17 Q60 19 57 21', '#FFFFFF', 1.6) + st('M51 12 Q50 8 53 6', '#D9C9D2', 1.2, 'opacity=".8"') },
+  { id: 'f_hang_plant', n: 'Подвесное кашпо', c: 'furniture', p: 95, st: 'clean', pl: 'wall', w: 46, h: 92, svg: () =>
+      st('M23 0 L10 44 M23 0 L36 44 M23 0 L23 44', '#C9A27E', 1.2) + P('M8 44 L38 44 L34 60 L12 60 Z', '#F3E9DC') +
+      [[12, 60, 0], [34, 60, 1]].map(([x, y, k]) => { let s = ''; for (let i = 0; i < 5; i++) s += E(x + (k ? 3 : -3) * Math.sin(i), y + i * 6, 3.6, 2.4, i % 2 ? '#8BD3A5' : '#7FC79A'); return s; }).join('') + E(23, 64, 3.6, 2.4, '#7FC79A') + E(24, 70, 3.6, 2.4, '#8BD3A5') + leaf(18, 44, -30, 0.4) + leaf(28, 44, 30, 0.4) },
+  { id: 'f_tent', n: 'Вигвам для уюта', c: 'furniture', p: 520, st: 'pastel', pl: 'floor', w: 112, h: 132, svg: () =>
+      st('M56 18 L40 0 M56 18 L72 0 M56 18 L56 0', '#C9A27E', 2.5) + P('M56 14 L104 128 L8 128 Z', '#FFF4E6') + P('M56 50 L80 128 L32 128 Z', '#C8B5F3') + st('M56 50 L56 128', '#B09BEA', 1.2) +
+      st('M26 84 Q56 96 86 84', '#9C8A97', 1) + [[34, 88, '#FF9EBB'], [46, 91, '#FFE08A'], [58, 92, '#93DDC2'], [70, 91, '#9CCBF5'], [80, 88, '#FF9EBB']].map(([x, y, c]) => P(`M${x - 4} ${y} L${x + 4} ${y} L${x} ${y + 8} Z`, c)).join('') +
+      R(14, 120, 30, 10, 5, '#FFC2D6') + R(70, 120, 30, 10, 5, '#A8E6CF') + star4(40, 40, 3, '#FFE08A', tw(1)) + star4(76, 60, 3, '#FFE08A', tw(3)) },
+  { id: 'f_aquarium', n: 'Аквариум с рыбками', c: 'furniture', p: 750, r: 1, st: 'basic', pl: 'floor', w: 84, h: 76, svg: () =>
+      R(6, 52, 72, 22, 4, '#F1E3D3') + st('M8 63 L76 63', '#E0CDB7', 1.2) + R(4, 6, 76, 48, 6, 'url(#gWater)') + Pn('M8 46 Q42 40 76 46 L76 50 Q76 52 74 52 L10 52 Q8 52 8 50 Z', '#F3D9B1') +
+      st('M18 48 Q14 36 20 26 M24 48 Q28 38 22 30', '#5DB37E', 2) + st('M64 48 Q60 34 66 24', '#7FC79A', 2) + C(52, 48, 3, '#FF9EBB') +
+      `<g class="fish">${P('M30 24 Q38 18 44 24 Q38 30 30 24 Z', '#FF9E4A')}${Pn('M30 24 L24 19 L24 29 Z', '#FF9E4A')}${Cn(40, 23, 1, OL)}</g>` +
+      `<g class="fish f2">${P('M52 34 Q58 30 62 34 Q58 38 52 34 Z', '#FFE08A')}${Pn('M52 34 L47 30 L47 38 Z', '#FFE08A')}${Cn(59, 33, 0.9, OL)}</g>` +
+      [[46, 18], [48, 12], [20, 16]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" fill="none" stroke="#fff" stroke-width="1" ${tw(i)}/>`).join('') + st('M10 12 L16 10', '#fff', 2, 'opacity=".7"') },
+  { id: 'f_piano', n: 'Белый рояль', c: 'furniture', p: 2900, r: 2, st: 'lux', pl: 'floor', w: 140, h: 112, svg: () =>
+      R(20, 70, 6, 40, 2, 'url(#gGold)') + R(112, 70, 6, 40, 2, 'url(#gGold)') + st('M60 72 L58 100 M70 100 L78 100', 'url(#gGold)', 2) +
+      P('M8 74 L8 52 Q8 40 22 40 L92 40 Q130 40 132 60 L132 74 Z', '#FFFFFF') + P('M22 40 L110 6 L116 10 L40 40 Z', '#FFFFFF') + st('M22 40 L110 8', '#E3B341', 1.2) +
+      R(4, 56, 34, 8, 2, '#FFFFFF') + [8, 13, 18, 23, 28, 33].map(x => Rn(x, 56, 2.4, 5, 0.5, '#3D3340')).join('') + st('M8 74 L132 74', 'url(#gGold)', 2.5) +
+      `<text x="96" y="30" font-size="14" fill="#C8A0E8" class="tw" font-family="inherit">♪</text><text x="120" y="22" font-size="11" fill="#FF9EBB" class="tw" style="animation-delay:.6s" font-family="inherit">♫</text>` },
+  /* декор */
+  { id: 'd_balloons', n: 'Воздушные шарики', c: 'decor', p: 60, st: 'pastel', pl: 'floor', w: 50, h: 104, svg: () =>
+      st('M25 100 Q18 70 12 34 M25 100 Q26 66 26 22 M25 100 Q32 72 38 38', '#9C8A97', 1) + E(12, 24, 10, 12, '#FFB3CC') + E(38, 28, 10, 12, '#C8B5F3') + E(26, 12, 10, 12, '#FFE08A') +
+      st('M8 18 Q10 14 14 14', '#fff', 1.8, 'opacity=".8"') + st('M22 6 Q24 2 28 3', '#fff', 1.8, 'opacity=".8"') + R(20, 96, 10, 7, 2, '#FF8FB3') },
+  { id: 'd_books', n: 'Книги и какао', c: 'decor', p: 45, st: 'autumn', pl: 'floor', w: 46, h: 40, svg: () =>
+      R(2, 30, 30, 8, 2, '#C96B4A') + R(4, 22, 28, 8, 2, '#E8C15A') + R(1, 14, 30, 8, 2, '#A8B89A') + st('M28 16 L28 20 M28 24 L28 28 M28 32 L28 36', '#FFF4E6', 1.2) +
+      R(34, 24, 10, 14, 3, '#FFFFFF') + st('M44 28 Q48 30 44 34', '#FFFFFF', 2) + E(39, 25, 4, 1.4, '#9B6A45') + st('M37 20 Q36 16 39 13 M41 20 Q40 16 43 13', '#D9C9D2', 1.1, 'opacity=".8"') },
+  { id: 'd_moonlamp', n: 'Ночник-луна', c: 'decor', p: 130, st: 'pastel', pl: 'floor', w: 42, h: 50, svg: () =>
+      glow(21, 20, 34) + R(17, 36, 8, 8, 2, '#C9A27E') + E(21, 46, 12, 3.5, '#C9A27E') + C(21, 20, 17, '#FFF6CC') + Cn(14, 14, 3, '#F3E6A8') + Cn(27, 24, 4, '#F3E6A8') + Cn(18, 28, 2, '#F3E6A8') },
+  { id: 'd_record', n: 'Проигрыватель', c: 'decor', p: 240, st: 'autumn', pl: 'floor', w: 72, h: 62, svg: () =>
+      R(10, 52, 5, 9, 2, '#8A5A3C') + R(57, 52, 5, 9, 2, '#8A5A3C') + R(4, 30, 64, 24, 4, '#C98F5F') + books(10, 50, 6, 14, 2) + R(4, 20, 64, 12, 3, '#E8D5C0') +
+      `<g class="spin">${E(30, 22, 18, 4.5, '#3D3340')}${En(30, 22, 6, 1.6, '#FF8FB3')}</g>` + st('M58 18 L50 24', '#B5A7B0', 2) +
+      `<text x="50" y="12" font-size="11" fill="#E9806A" class="tw" font-family="inherit">♪</text>` },
+  { id: 'd_unicorn', n: 'Плюшевый единорог', c: 'decor', p: 600, r: 1, st: 'pastel', pl: 'floor', w: 50, h: 56, svg: () =>
+      E(26, 42, 16, 12, '#FFFFFF') + E(14, 52, 5, 4, '#FFFFFF') + E(36, 52, 5, 4, '#FFFFFF') + C(20, 24, 12, '#FFFFFF') + P('M20 12 L23 0 L26 12 Z', 'url(#gGold)') +
+      C(30, 16, 5, '#FFB3CC') + C(33, 23, 5, '#C8B5F3') + C(34, 31, 5, '#9CCBF5') + C(27, 11, 4, '#FFE08A') + P('M13 13 L11 6 L17 11 Z', '#FFFFFF') +
+      st('M12 24 Q14 26 16 24', OL, 1.3) + En(11, 28, 2.4, 1.4, '#FF9EBB', 'opacity=".7"') + C(42, 40, 5, '#FFB3CC') + C(45, 46, 4, '#C8B5F3') },
+  { id: 'd_mirror_round', n: 'Круглое зеркало', c: 'decor', p: 85, st: 'clean', pl: 'wall', w: 54, h: 54, svg: () =>
+      C(27, 27, 25, 'url(#gGold)') + C(27, 27, 20, 'url(#gMirror)') + st('M16 24 L26 12', '#fff', 2.5, 'opacity=".8"') + st('M18 32 L32 15', '#fff', 1.3, 'opacity=".7"') },
+  { id: 'd_rainbow', n: 'Радуга на стену', c: 'decor', p: 70, st: 'pastel', pl: 'wall', w: 84, h: 48, svg: () =>
+      [['#FFB3CC', 36], ['#FFD39A', 30], ['#FFE98A', 24], ['#A8E6CF', 18], ['#B8D8FF', 12]].map(([c, r]) => `<path d="M${42 - r} 40 A${r} ${r} 0 0 1 ${42 + r} 40" fill="none" stroke="${c}" stroke-width="6"/>`).join('') +
+      E(8, 40, 9, 6, '#FFFFFF') + E(16, 42, 7, 5, '#FFFFFF') + E(76, 40, 9, 6, '#FFFFFF') + E(68, 42, 7, 5, '#FFFFFF') },
+  { id: 'd_photos', n: 'Фотогирлянда', c: 'decor', p: 75, st: 'clean', pl: 'wall', w: 150, h: 52, svg: () =>
+      st('M2 6 Q75 22 148 6', '#9C8A97', 1.2) + [[22, '#BDE3FF', 'sun'], [56, '#FFE3EC', 'heart'], [92, '#E3EADB', 'leaf'], [126, '#EEE7FF', 'star']].map(([x, c, k], i) => {
+        const y = qpt(2, 6, 75, 22, 148, 6, (x - 2) / 146)[1];
+        const inner = k === 'sun' ? Cn(x, y + 15, 4, '#FFD35A') : k === 'heart' ? heart(x, y + 15, 5, '#FF8FB3', '') : k === 'leaf' ? leaf(x, y + 20, 0, 0.3) : star5(x, y + 15, 5, 2.4, '#C8B5F3', '');
+        return `<g transform="rotate(${i % 2 ? 5 : -5} ${x} ${y})">${R(x - 11, y + 3, 22, 26, 1.5, '#FFFFFF')}${Rn(x - 8, y + 6, 16, 16, 1, c)}${inner}</g>` + R(x - 2, y - 2, 4, 7, 1, '#D9A577');
+      }).join('') },
+  { id: 'd_wreath', n: 'Рождественский венок', c: 'decor', p: 90, st: 'winter', pl: 'wall', w: 58, h: 64, svg: () => {
+      let s = ''; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; s += E((29 + 19 * Math.cos(a)).toFixed(1), (29 + 19 * Math.sin(a)).toFixed(1), 7, 4.5, i % 2 ? '#4FA673' : '#5DB37E', `transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${(29 + 19 * Math.cos(a)).toFixed(1)} ${(29 + 19 * Math.sin(a)).toFixed(1)})"`); }
+      return s + [[14, 22], [42, 18], [46, 40], [20, 44], [30, 10]].map(([x, y]) => C(x, y, 2.6, '#E2505E')).join('') + bow(29, 50, '#E2505E', 0.6) + P('M26 54 L22 63 L27 61 M32 54 L36 63 L31 61', '#E2505E');
+    } }
+);
+
+const svgCloud = (x, y, s, c) => `<g transform='translate(${x} ${y}) scale(${s})' fill='${c}'><ellipse cx='0' cy='0' rx='10' ry='6'/><ellipse cx='7' cy='-3' rx='7' ry='6'/><ellipse cx='-6' cy='-2' rx='6' ry='5'/></g>`;
+const cherry = (x, y) => `<path d='M${x - 4} ${y} Q${x - 2} ${y - 10} ${x + 3} ${y - 13} M${x + 4} ${y + 1} Q${x + 3} ${y - 8} ${x + 3} ${y - 13}' stroke='#6FBF8E' stroke-width='1.2' fill='none'/><circle cx='${x - 4}' cy='${y + 2}' r='4' fill='#F0506A'/><circle cx='${x + 4}' cy='${y + 3}' r='4' fill='#F0506A'/><circle cx='${x - 5.5}' cy='${y + 0.5}' r='1.2' fill='#fff' opacity='.8'/><path d='M${x + 3} ${y - 13} Q${x + 9} ${y - 15} ${x + 10} ${y - 10} Q${x + 5} ${y - 9} ${x + 3} ${y - 13} Z' fill='#7FC79A'/>`;
+const daisy = (x, y, r) => { let s = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += `<ellipse cx='${(x + r * Math.cos(a)).toFixed(1)}' cy='${(y + r * Math.sin(a)).toFixed(1)}' rx='${(r * 0.55).toFixed(1)}' ry='${(r * 0.3).toFixed(1)}' fill='#fff' transform='rotate(${i * 45} ${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)})'/>`; } return s + `<circle cx='${x}' cy='${y}' r='${(r * 0.4).toFixed(1)}' fill='#FFD35A'/>`; };
+const holly = (x, y, rot) => `<g transform='translate(${x} ${y}) rotate(${rot})'><path d='M0 0 L5 -3 L8 1 L12 -2 L14 3 L10 5 L12 9 L6 7 L3 10 L0 5 Z' fill='#4FA673'/><path d='M0 0 L-5 -3 L-8 1 L-12 -2 L-14 3 L-10 5 L-12 9 L-6 7 L-3 10 L0 5 Z' fill='#5DB37E'/><circle cx='0' cy='-1' r='2.6' fill='#E2505E'/><circle cx='3' cy='-4' r='2.4' fill='#E2505E'/><circle cx='-3' cy='-4' r='2.4' fill='#D9455A'/></g>`;
+SURFACES.push(
+  { id: 'wp_gingham', n: 'Розовая клеточка', c: 'wall', p: 80, st: 'pastel', tw: 24, th: 24, svg: svgTile(24, 24, `<rect width='24' height='24' fill='#FFF4F7'/><rect width='12' height='24' fill='#FFC2D6' opacity='.45'/><rect width='24' height='12' fill='#FFC2D6' opacity='.45'/>`) },
+  { id: 'wp_cherry', n: 'Вишенки', c: 'wall', p: 100, st: 'pastel', tw: 48, th: 48, svg: svgTile(48, 48, `<rect width='48' height='48' fill='#FFF6EE'/>${cherry(13, 16)}${cherry(37, 40)}<circle cx='38' cy='12' r='1.5' fill='#FFC2D6'/><circle cx='10' cy='38' r='1.5' fill='#FFC2D6'/>`) },
+  { id: 'wp_clouds', n: 'Облачка в небе', c: 'wall', p: 110, st: 'pastel', tw: 72, th: 56, svg: svgTile(72, 56, `<rect width='72' height='56' fill='#DDF0FF'/>${svgCloud(18, 16, 1, '#FFFFFF')}${svgCloud(54, 42, 0.8, '#FFFFFF')}<circle cx='52' cy='12' r='1.3' fill='#fff'/><circle cx='14' cy='44' r='1.3' fill='#fff'/>`) },
+  { id: 'wp_daisy', n: 'Ромашки на шалфее', c: 'wall', p: 130, st: 'clean', tw: 48, th: 48, svg: svgTile(48, 48, `<rect width='48' height='48' fill='#E1E9D9'/>${daisy(12, 12, 5)}${daisy(36, 36, 5)}<circle cx='36' cy='12' r='1.4' fill='#fff' opacity='.7'/><circle cx='12' cy='36' r='1.4' fill='#fff' opacity='.7'/>`) },
+  { id: 'wp_plaid', n: 'Шотландская клетка', c: 'wall', p: 140, st: 'autumn', tw: 40, th: 40, svg: svgTile(40, 40, `<rect width='40' height='40' fill='#EBCDA6'/><rect x='14' width='12' height='40' fill='#C96B4A' opacity='.45'/><rect y='14' width='40' height='12' fill='#C96B4A' opacity='.45'/><rect x='19' width='2' height='40' fill='#6E8C4A' opacity='.6'/><rect y='19' width='40' height='2' fill='#6E8C4A' opacity='.6'/><rect x='4' width='1' height='40' fill='#FFF4E0' opacity='.7'/><rect y='4' width='40' height='1' fill='#FFF4E0' opacity='.7'/>`) },
+  { id: 'wp_holly', n: 'Остролист', c: 'wall', p: 150, st: 'winter', tw: 56, th: 56, svg: svgTile(56, 56, `<rect width='56' height='56' fill='#FBF5EC'/>${holly(14, 16, -15)}${holly(42, 42, 20)}<circle cx='44' cy='12' r='1.5' fill='#E9C46A'/><circle cx='12' cy='44' r='1.5' fill='#E9C46A'/>`) },
+  { id: 'wp_arches', n: 'Арки в стиле бохо', c: 'wall', p: 160, st: 'clean', tw: 52, th: 60, svg: svgTile(52, 60, `<rect width='52' height='60' fill='#F4ECE2'/><path d='M8 46 L8 30 A10 10 0 0 1 28 30 L28 46' fill='none' stroke='#D9967A' stroke-width='2.4'/><path d='M12 46 L12 31 A6 6 0 0 1 24 31 L24 46' fill='none' stroke='#EBC9A8' stroke-width='2'/><circle cx='40' cy='16' r='5' fill='#A8B89A' opacity='.8'/><path d='M34 52 Q40 48 46 52' stroke='#C9A27E' stroke-width='1.4' fill='none'/>`) },
+  { id: 'wp_rainbow', n: 'Радужные полоски', c: 'wall', p: 450, r: 1, st: 'pastel', tw: 60, th: 12, svg: svgTile(60, 12, `<rect width='10' height='12' fill='#FFD1DF'/><rect x='10' width='10' height='12' fill='#FFE3C4'/><rect x='20' width='10' height='12' fill='#FFF3BF'/><rect x='30' width='10' height='12' fill='#D6F5E6'/><rect x='40' width='10' height='12' fill='#D9ECFF'/><rect x='50' width='10' height='12' fill='#E8DFFF'/>`) },
+  { id: 'wp_silk', n: 'Жемчужный шёлк', c: 'wall', p: 650, st: 'lux', tw: 30, th: 30, svg: svgTile(30, 30, `<rect width='30' height='30' fill='#F7E6E8'/><rect x='14' width='1.2' height='30' fill='#DDBB76'/><rect x='4' width='5' height='30' fill='#FFFFFF' opacity='.35'/><circle cx='14.6' cy='15' r='2' fill='#FFFDF6'/>`) }
+);
 
 /* ---------- общий реестр ---------- */
 const STYLE = { basic: 'Базовое', pastel: 'Милый пастель', autumn: 'Уютная осень', clean: 'Clean girl', lux: 'Роскошь', winter: 'Зимний праздник' };
