@@ -118,6 +118,7 @@ function go(name) {
   $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'scr-' + name));
   $('#fab').classList.toggle('hide', name !== 'tasks');
+  if (name === 'room') nextAuto = Math.min(nextAuto, Date.now() + 2500);
   renderTab();
 }
 function renderTab() {
@@ -164,6 +165,11 @@ function renderRoom() {
   const h = S.room.hero;
   html += `<div class="it hero-it ${sel === 'hero' ? 'sel' : ''}" data-u="hero" style="left:${h.x / 3.6}%;top:${h.y / 4.8}%;width:${HERO_W / 3.6}%;z-index:${zOf('floor', h.y)}">${heroSVG(S.worn)}</div>`;
   if (editMode && sel) html += toolsHTML();
+  const w = editMode ? null : ensureWish();
+  if (w) {
+    const left = w.p - S.coins, x = clamp(h.x + 46, 36, 324), y = Math.max(h.y - HERO_H + 4, 78);
+    html += `<button class="wish ${left <= 0 ? 'ready' : ''}" style="left:${x / 3.6}%;top:${y / 4.8}%" aria-label="Мечта: ${esc(w.n)}"><div class="wt st-${w.st}">${itemThumb(w)}</div><span>${left > 0 ? 'ещё ' + left : 'хватает!'}</span></button>`;
+  }
   itemsEl.innerHTML = html;
 }
 function selPos() {
@@ -245,21 +251,61 @@ stage.addEventListener('pointerup', endDrag);
 stage.addEventListener('pointercancel', endDrag);
 
 const PHRASES = ['Ты молодец! 💖', 'Маленькие шаги — большие перемены ✨', 'Я в тебя верю!', 'Давай сделаем ещё одно дело? 🌸', 'Не забудь попить водички 💧', 'Горжусь тобой!', 'Обнимашки! 🤗',
-  'Ты справишься с чем угодно 💪', 'Отдых — тоже важное дело ☁️', 'Посмотри, как у нас уютно!', 'Каждое дело приближает нас к мечте 🌟', 'Хочу новое платье… Копим? 👗', 'Сегодня отличный день, чтобы стать лучше',
+  'Ты справишься с чем угодно 💪', 'Отдых — тоже важное дело ☁️', 'Посмотри, как у нас уютно!', 'Каждое дело приближает нас к мечте 🌟', 'Сегодня отличный день, чтобы стать лучше',
   'Ты сияешь! ✨', 'Глубокий вдох… и вперёд! 🌷', 'Главное — не идеально, а регулярно', 'Улыбнись, тебе идёт 😊'];
-stage.addEventListener('click', e => {
-  if (editMode) return;
-  const h = e.target.closest('.hero-it'); if (!h) return;
-  const svg = h.querySelector('.hero'); svg.classList.remove('jump'); void svg.getBoundingClientRect(); svg.classList.add('jump');
-  const s = streak();
-  let text = PHRASES[Math.floor(Math.random() * PHRASES.length)];
-  if (s >= 2 && Math.random() < 0.25) text = `Серия ${s} ${plural(s, 'день', 'дня', 'дней')} подряд — так держать! 🔥`;
+
+/* ---------- мечты героини: она просит конкретные вещи ---------- */
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const nm = it => it.n.includes('«') ? it.n : `«${it.n}»`;
+function pickWish(exclude) {
+  const pool = ITEMS.filter(it => it.p > 0 && !S.owned[it.id] && it.id !== exclude);
+  if (!pool.length) return null;
+  let cand = pool.filter(it => it.p > S.coins * 0.6 && it.p <= S.coins + 250);
+  if (cand.length < 3) cand = pool.slice().sort((a, b) => a.p - b.p).slice(0, 8);
+  return rnd(cand).id;
+}
+function ensureWish() { if (!S.wish || !ITEM[S.wish] || S.owned[S.wish]) { S.wish = pickWish(); save(); } return S.wish ? ITEM[S.wish] : null; }
+function wantLine(it) {
+  const n = nm(it);
+  if (it.c === 'clothes') return rnd([`Хочу вот это: ${n}! 😍`, `${n} — моя мечта 💭`, `Мне так нравится ${n}… 💕`, `Посмотри: ${n}! Хочу-хочу! 🥺`, `${n}… Вот бы примерить! 👗`]);
+  if (it.c === 'wall' || it.c === 'floor') return rnd([`${n} — вот бы у нас было так! 🎨`, `Давай сделаем ремонт? ${n} — такая красота! 🎨`]);
+  return rnd([`${n} так украсит нашу комнату! 🏡`, `Представь, у нас дома — ${n}! ✨`, `Хочу, чтобы у нас было это: ${n} 💭`]);
+}
+function wishLine(it) {
+  const left = it.p - S.coins;
+  return wantLine(it) + (left <= 0 ? ' Монеток уже хватает — купим? 🛍️' : ` Ещё ${left} ${plural(left, 'монетка', 'монетки', 'монеток')} — и наше! 💪`);
+}
+function heroPhrase(auto) {
+  const w = ensureWish(), r = Math.random(), s = streak();
+  if (w && r < 0.5) return wishLine(w);
+  if (r < 0.8) {
+    const o = ITEMS.filter(it => it.p > 0 && !S.owned[it.id] && it.id !== S.wish);
+    if (o.length) { const it = rnd(o); return rnd([`В магазине есть ${nm(it)} — такая прелесть! 😍`, `Ой, я видела в магазине: ${nm(it)}… ✨`, `А ещё мне нравится ${nm(it)}! Только тсс 🤫`, `Знаешь, что было бы классно? ${nm(it)}! 💖`, wantLine(it)]); }
+  }
+  if (s >= 2 && r < 0.88) return `Серия ${s} ${plural(s, 'день', 'дня', 'дней')} подряд — так держать! 🔥`;
+  return rnd(PHRASES);
+}
+function say(text) {
   $$('.say', stage).forEach(x => x.remove());
   const b = document.createElement('div'); b.className = 'say'; b.textContent = text;
   b.style.left = clamp(S.room.hero.x, 80, 280) / 3.6 + '%'; b.style.top = (S.room.hero.y - HERO_H - 4) / 4.8 + '%';
-  stage.appendChild(b); Snd.pop();
+  stage.appendChild(b); stage.classList.add('talking');
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => { b.remove(); stage.classList.remove('talking'); }, Math.max(2800, text.length * 65));
+}
+let nextAuto = Date.now() + 3000;
+setInterval(() => { // иногда Лина заговаривает сама
+  if (tab !== 'room' || editMode || document.hidden || sheet.classList.contains('show') || stage.classList.contains('talking')) return;
+  if (Date.now() < nextAuto) return;
+  nextAuto = Date.now() + 22000 + Math.random() * 20000;
+  say(heroPhrase(true));
+}, 1500);
+stage.addEventListener('click', e => {
+  if (editMode) return;
+  if (e.target.closest('.wish')) { Snd.tap(); openItem(S.wish); return; }
+  const h = e.target.closest('.hero-it'); if (!h) return;
+  const svg = h.querySelector('.hero'); svg.classList.remove('jump'); void svg.getBoundingClientRect(); svg.classList.add('jump');
+  say(heroPhrase(false)); Snd.pop(); nextAuto = Date.now() + 25000;
   const r = h.getBoundingClientRect(); hearts(r.left + r.width / 2, r.top + r.height * 0.3);
-  clearTimeout(sayTimer); sayTimer = setTimeout(() => b.remove(), 2600);
 });
 function openSurfaces() {
   const own = c => ITEMS.filter(it => it.c === c && S.owned[it.id]);
@@ -372,6 +418,7 @@ let shopTab = 'clothes', shopStyle = 'all', shopType = 'all';
 const inTab = it => shopTab === 'surface' ? (it.c === 'wall' || it.c === 'floor') : it.c === shopTab;
 const isAcc = s => s === 'head' || s === 'face' || s === 'neck' || s === 'bag';
 function renderShop() {
+  ensureWish();
   $('#shopSeg').innerHTML = SHOP_TABS.map(([k, n]) => `<button class="${k === shopTab ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
   const pool = ITEMS.filter(inTab);
   const styles = ['all', ...Object.keys(STYLE).filter(s => pool.some(it => it.st === s))];
@@ -387,7 +434,8 @@ function renderShop() {
 function cardHTML(it) {
   const own = !!S.owned[it.id];
   const price = own ? `<div class="cp own">✓ Уже есть</div>` : `<div class="cp ${S.coins < it.p ? 'cant' : ''}">${COIN}${it.p}</div>`;
-  const badge = it.r === 2 ? '<span class="badge leg">✦ легенда</span>' : it.r === 1 ? '<span class="badge rare">✨ редкое</span>' : '';
+  const badge = (it.r === 2 ? '<span class="badge leg">✦ легенда</span>' : it.r === 1 ? '<span class="badge rare">✨ редкое</span>' : '') +
+    (!own && it.id === S.wish ? '<span class="badge wishb">💭 мечта</span>' : '');
   return `<button class="card r${it.r}" data-id="${it.id}">${badge}<div class="thumb st-${it.st}">${itemThumb(it)}</div><div class="cn">${esc(it.n)}</div>${price}</button>`;
 }
 $('#shopSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shopTab = b.dataset.k; shopStyle = 'all'; shopType = 'all'; Snd.tap(); renderShop(); $('#scr-shop').scrollTop = 0; });
@@ -415,10 +463,11 @@ function openItem(id) {
   if (!own) {
     const can = S.coins >= it.p;
     acts = `<button class="btn ${can ? 'pri' : 'off'} wide" id="buyBtn">${can ? `Купить за ${it.p}` : `Нужно ${it.p} · не хватает ${it.p - S.coins}`} ${COIN}</button>` +
+      (it.id === S.wish ? `<button class="btn lav wide" data-act="rewish">💭 Пусть ${esc(S.name)} помечтает о другом</button>` : '<button class="btn lav wide" data-act="wish">💭 Сделать мечтой</button>') +
       (it.c === 'clothes' ? '<p class="note center">Выше — примерка: так вещь будет смотреться на героине 💕</p>' : '');
   } else acts = ownActs(it);
   openSheet(`<div class="det-prev st-${it.st} r${it.r}">${prev}</div><div class="det-name">${esc(it.n)}</div>
-    <div class="tags"><span class="tag">${cat}</span><span class="tag">${STYLE[it.st]}</span>${rt}${own ? '<span class="tag" style="background:#E0F7EE;color:#2E9C74">✓ Куплено</span>' : ''}</div>
+    <div class="tags"><span class="tag">${cat}</span><span class="tag">${STYLE[it.st]}</span>${rt}${!own && it.id === S.wish ? `<span class="tag" style="background:#FFE3EC;color:#F06E9C">💭 Мечта: ${esc(S.name)}</span>` : ''}${own ?'<span class="tag" style="background:#E0F7EE;color:#2E9C74">✓ Куплено</span>' : ''}</div>
     <div class="acts">${acts}</div>`, body => {
     const bb = $('#buyBtn', body); if (bb) bb.onclick = () => buy(id, bb);
     body.querySelectorAll('[data-act]').forEach(b => b.onclick = () => itemAct(it, b.dataset.act));
@@ -440,6 +489,8 @@ function itemAct(it, act) {
   if (act === 'apply') { S.room[it.c] = it.id; save(); Snd.pop(); closeSheet(); go('room'); }
   if (act === 'place') { closeSheet(); go('room'); setEdit(true); placeItem(it.id); renderRoomBar(); toast('Перетащи на нужное место ✨'); }
   if (act === 'room') { closeSheet(); go('room'); }
+  if (act === 'wish') { S.wish = it.id; save(); Snd.pop(); toast(`${S.name}: «${nm(it)} — теперь моя мечта! Копим 💕»`); openItem(it.id); renderShop(); }
+  if (act === 'rewish') { S.wish = pickWish(it.id); save(); Snd.tap(); const w = ITEM[S.wish]; toast(w ? `${S.name}: «Тогда хочу вот это: ${nm(w)} 💭»` : 'Мечты закончились — у нас уже всё есть! 🎉'); openItem(it.id); renderShop(); }
 }
 function buy(id, btn) {
   const it = ITEM[id];
@@ -447,7 +498,8 @@ function buy(id, btn) {
   if (S.coins < it.p) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); Snd.err(); toast(`Не хватает ${it.p - S.coins} — выполни ещё пару дел 💪`); return; }
   S.coins -= it.p; S.owned[id] = true; save();
   Snd.buy(); confetti(it.r); setCoins(true); bumpPill();
-  if (it.r) celebrate(it.r > 1 ? '👑' : '✨', it.r > 1 ? 'Легендарная покупка!' : 'Редкая вещь твоя!', it.n);
+  if (id === S.wish) { S.wish = null; ensureWish(); celebrate('💭', 'Мечта сбылась!', `${S.name} так рада: ${it.n} 💕`); }
+  else if (it.r) celebrate(it.r > 1 ? '👑' : '✨', it.r > 1 ? 'Легендарная покупка!' : 'Редкая вещь твоя!', it.n);
   else toast('Покупка! Ура ✨');
   openItem(id); renderShop();
 }

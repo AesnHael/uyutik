@@ -102,6 +102,17 @@ main { flex: 1; position: relative; overflow: hidden; }
 .say { position: absolute; z-index: 950; transform: translate(-50%, -100%); background: #fff; padding: 9px 13px; border-radius: 16px; font-weight: 800; font-size: 13.5px; max-width: 70%; text-align: center; box-shadow: var(--sh); pointer-events: none; animation: pop .3s ease; }
 .say::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
 @keyframes pop { from { transform: translate(-50%, -100%) scale(.6); opacity: 0; } }
+.wish { position: absolute; z-index: 930; transform: translate(-50%, -100%); background: #fff; border-radius: 18px; padding: 5px 6px 4px; box-shadow: var(--sh); display: flex; flex-direction: column; align-items: center; gap: 2px; animation: wfloat 3s ease-in-out infinite; transition: opacity .25s; }
+.wish .wt { position: relative; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; padding: 3px; }
+.wish .wt > svg { width: 100%; height: 100%; overflow: visible; }
+.wish span { font-size: 10.5px; font-weight: 900; color: #C98A1A; white-space: nowrap; }
+.wish.ready span { color: #2E9C74; }
+.wish::before, .wish::after { content: ""; position: absolute; background: #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(205, 120, 160, .18); }
+.wish::before { width: 11px; height: 11px; left: -3px; bottom: -5px; }
+.wish::after { width: 6px; height: 6px; left: -11px; bottom: -12px; }
+@keyframes wfloat { 50% { transform: translate(-50%, calc(-100% - 4px)); } }
+.stage.talking .wish { opacity: 0; pointer-events: none; }
+.badge.wishb { left: auto; right: 13px; background: #fff; color: #F06E9C; }
 .room-bar { flex: none; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .greet { background: #fff; border-radius: 20px; padding: 11px 15px; box-shadow: var(--sh2); font-weight: 700; font-size: 14.5px; line-height: 1.35; display: flex; gap: 10px; align-items: center; }
 .greet b { color: var(--pink-d); }
