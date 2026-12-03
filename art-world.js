@@ -268,3 +268,97 @@ function roomThumb(it) {
   const w = ITEM[it.wall], f = ITEM[it.floor], first = ITEM[(it.start.find(([id]) => ITEM[id].pl !== 'wall') || it.start[0])[0]];
   return `<div class="mini-room${it.out ? ' out' : ''}"><div class="w" style="background-image:${tileURL(w)};background-size:${bgSize(w, 0.5)}"></div><div class="f" style="background-image:${tileURL(f)};background-size:${f.tw * 0.6}px ${f.th * 0.6}px"></div><div class="b"></div><div class="ic">${roomItemSVG(first)}</div></div>`;
 }
+
+/* =========================================================
+   ОБНОВЛЕНИЕ 5: фарфоровые статуэтки, шкатулки и причёски с блёстками
+   ========================================================= */
+const PORC = '#FBF6EE', PORC_S = '#EADFD0';
+const rose = (x, y, r = 3, c = '#F6B3C4') => C(x, y, r, c) + st(`M${x - r * 0.5} ${y} Q${x} ${y - r * 0.6} ${x + r * 0.5} ${y + r * 0.1}`, '#E58FA8', 0.8);
+const roses = (pts, c) => pts.map(([x, y, r]) => rose(x, y, r || 3, c)).join('');
+const note = (x, y, i) => `<text class="zz" style="animation-delay:${i * 0.9}s" x="${x}" y="${y}" font-size="9" font-weight="800" fill="#E3B341" font-family="inherit">♪</text>`;
+function horse(x, y, c, mane, dir) {
+  const k = 1.2, inner = ost(`M${x - 6} ${y + 4} L${x - 7} ${y + 12} M${x - 2} ${y + 5} L${x - 2} ${y + 12} M${x + 3} ${y + 5} L${x + 5} ${y + 11} M${x + 7} ${y + 4} L${x + 9} ${y + 10}`, c, 2) +
+    st(`M${x - 10 * dir} ${y - 2} Q${x - 16 * dir} ${y + 2} ${x - 13 * dir} ${y + 10}`, mane, 3.2) + E(x, y, 10.5, 6, c) +
+    P(`M${x + 5 * dir} ${y - 3} L${x + 9 * dir} ${y - 12} L${x + 13 * dir} ${y - 10} L${x + 10 * dir} ${y + 1} Z`, c) +
+    E(x + 13 * dir, y - 11, 5.5, 3.4, c, `transform="rotate(${dir * 28} ${x + 13 * dir} ${y - 11})"`) + P(`M${x + 9.5 * dir} ${y - 13.5} L${x + 10.5 * dir} ${y - 18.5} L${x + 12.5 * dir} ${y - 14} Z`, c) +
+    st(`M${x + 8.5 * dir} ${y - 14} Q${x + 5 * dir} ${y - 9} ${x + 5 * dir} ${y - 3}`, mane, 3.2) + Rn(x - 4, y - 6.5, 8, 3.2, 1.5, '#FF9EBB') + Cn(x + 14 * dir, y - 12.5, 0.9, OL) + Cn(x - 1, y - 5, 1.2, 'url(#gGold)');
+  return st(`M${x} ${y - 34} L${x} ${y + 18}`, 'url(#gGold)', 1.8) + `<g transform="translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})">` + A('bob2', inner, dl(dir > 0 ? 0 : 0.75)) + '</g>';
+}
+
+const WORLD_ITEMS2 = [
+  { id: 'd_fig_cat', n: 'Фарфоровый котик с розами', c: 'decor', p: 260, st: 'clean', pl: 'floor', w: 62, h: 74, svg: () =>
+      shadow(31, 71, 26) + E(31, 66, 28, 7, '#F4EEE6') + R(9, 28, 20, 36, 3, PORC) + st('M13 34 L13 60 M25 34 L25 60', PORC_S, 1) + R(6, 24, 26, 6, 2, PORC) + R(7, 60, 24, 5, 2, PORC_S) +
+      P('M10 24 Q8 14 13 12 L25 12 Q30 14 28 24 Z', '#C3CFC1') + roses([[12, 10, 3.6], [19, 7, 4], [26, 10, 3.6], [16, 13, 3], [23, 13, 3]]) + leaf(9, 12, -70, 0.18, '#A8C99A') + leaf(29, 12, 70, 0.18, '#A8C99A') +
+      A('fly', E(17, 1, 3, 2.2, '#F6D28A') + E(21, 1, 3, 2.2, '#F6D28A') + st('M19 -1 L19 3', OL, 0.8)) + leaf(16, 50, 30, 0.22, '#A8C99A') + rose(15, 44, 2.6) + rose(20, 54, 2.4) +
+      P('M34 66 Q32 46 44 42 Q56 46 54 66 Z', '#F8E6D2') + E(39, 65, 4, 2.4, '#F8E6D2') + E(50, 65, 4, 2.4, '#F8E6D2') + st('M54 62 Q62 60 60 52', '#F8E6D2', 4) +
+      st('M37 46 Q32 40 29 34', OL, 6) + st('M37 46 Q32 40 29 34', '#F8E6D2', 3.8) +
+      P('M38 26 L39 17 L44 22 Z', '#F3D4B8') + P('M54 26 L53 17 L48 22 Z', '#F3D4B8') + Pn('M39.6 23 L40 19 L42.4 21.6 Z', '#F6B3C4') + Pn('M52.4 23 L52 19 L49.6 21.6 Z', '#F6B3C4') +
+      E(46, 29, 9.5, 8, '#F8E6D2') + st('M41 27 Q43 25 45 27', OL, 1) + st('M47.5 27 Q49.5 25 51.5 27', OL, 1) + Cn(46.3, 31, 0.9, '#E58FA8') + En(41, 31, 1.8, 1, '#F6B3C4', 'opacity=".7"') + En(51.5, 31, 1.8, 1, '#F6B3C4', 'opacity=".7"') +
+      roses([[8, 64, 2.6], [22, 66, 2.6], [44, 68, 2.4], [58, 64, 2.4]]) },
+  { id: 'd_fig_kittens', n: 'Котята в плетёном кресле', c: 'decor', p: 340, st: 'pastel', pl: 'floor', w: 74, h: 80, svg: () => {
+      const kit = (x, y, c, s, dir) => E(x, y, 9 * s, 6 * s, c) + C(x + 7 * dir * s, y - 4 * s, 5.5 * s, c) + P(`M${x + (3 * dir) * s} ${y - 8 * s} L${x + 4 * dir * s} ${y - 13 * s} L${x + 7 * dir * s} ${y - 9 * s} Z`, c) + P(`M${x + 9 * dir * s} ${y - 9 * s} L${x + 12 * dir * s} ${y - 13 * s} L${x + 12 * dir * s} ${y - 7 * s} Z`, c) +
+        st(`M${x + 5 * dir * s} ${y - 4 * s} Q${x + 6 * dir * s} ${y - 3 * s} ${x + 7 * dir * s} ${y - 4 * s} M${x + 9 * dir * s} ${y - 4 * s} Q${x + 10 * dir * s} ${y - 3 * s} ${x + 11 * dir * s} ${y - 4 * s}`, OL, 0.8) + st(`M${x - 8 * dir * s} ${y - 1 * s} Q${x - 14 * dir * s} ${y - 8 * s} ${x - 11 * dir * s} ${y - 13 * s}`, c, 2.6 * s);
+      return shadow(37, 77, 32) + R(12, 64, 6, 12, 3, '#FFFFFF') + R(46, 64, 6, 12, 3, '#FFFFFF') + P('M10 40 C6 12 20 4 34 4 C50 4 62 12 58 40 Z', '#FFFFFF') +
+        [12, 20, 28].map(y => st(`M14 ${y} Q34 ${y - 4} 56 ${y}`, '#F1E7E9', 1)).join('') + E(40, 15, 12, 4, '#F2D9A0') + E(40, 11, 6.5, 5, '#F2D9A0') + st('M30 15 Q40 18 50 15', '#F6B3C4', 2) + roses([[33, 11, 2.4], [38, 8, 2.4], [46, 12, 2.2]]) +
+        kit(28, 24, '#B9BDC6', 1, 1) + R(6, 40, 52, 26, 6, '#FFFFFF') + st('M8 48 Q32 52 56 48 M8 56 Q32 60 56 56', '#F6B3C4', 2.2) + R(2, 30, 12, 26, 6, '#FFFFFF') + R(52, 30, 12, 26, 6, '#FFFFFF') +
+        kit(24, 38, '#F6D2A4', 1, 1) + rose(10, 36, 2.6) + kit(60, 68, '#F6D2A4', 0.9, -1);
+    } },
+  { id: 'd_fig_angel', n: 'Фарфоровый ангел с голубем', c: 'decor', p: 480, r: 1, st: 'lux', pl: 'floor', w: 60, h: 100, svg: () =>
+      shadow(30, 97, 24) + E(30, 92, 26, 6, PORC) + E(30, 90, 24, 4.5, '#F3ECE2') + [10, 18, 26, 34, 42, 50].map(x => R(x - 2.2, 62, 4.4, 26, 2, PORC)).join('') + E(30, 62, 26, 5, PORC) +
+      P('M38 16 Q58 18 56 50 Q50 42 44 40 Z', '#FFFFFF') + st('M42 24 Q50 30 52 42 M42 30 Q48 34 48 42', PORC_S, 1) +
+      P('M18 60 Q16 44 26 38 L38 38 Q44 46 42 60 Q44 74 40 88 L22 88 Q20 74 18 60 Z', '#F7C9D6') + st('M28 46 L26 86 M34 46 L36 86', '#EDB0C2', 1) + roses([[24, 70, 2, '#C8D9F2'], [34, 78, 2, '#C8D9F2'], [28, 82, 1.8, '#C8D9F2']]) +
+      P('M24 38 Q30 34 38 38 L36 46 Q30 48 26 46 Z', PORC) + C(31, 26, 7.5, SKIN) + P('M23 26 Q22 16 31 15 Q41 16 39 28 Q37 22 31 21 Q26 22 24 30 Z', '#C9A07A') + st('M27 27 Q28.5 28.5 30 27 M32.5 27 Q34 28.5 35.5 27', OL, 0.9) +
+      En(27, 30, 1.6, 0.9, '#F6B3C4', 'opacity=".7"') + rose(37, 19, 1.8) + E(24, 40, 7, 4.5, '#FFFFFF', 'transform="rotate(-25 24 40)"') + C(18, 35, 3.2, '#FFFFFF') + Pn('M15 35 L12.5 36 L15 37 Z', '#F2B27A') + P('M24 38 L30 30 L29 41 Z', '#FFFFFF') +
+      roses([[10, 58, 2.4], [15, 57, 2.6], [12, 55, 2]]) + star4(52, 12, 3, '#FFE9A0', tw(1)) + star4(8, 22, 2.6, '#FFE9A0', tw(3)) },
+  { id: 'd_musicbox', n: 'Шкатулка с балериной', c: 'decor', p: 650, r: 1, st: 'lux', pl: 'floor', w: 66, h: 84, svg: () =>
+      shadow(33, 82, 28) + E(33, 22, 24, 21, 'url(#gGold)') + En(33, 22, 21, 18, '#FBEDEA') + En(33, 22, 16, 13, '#F8E1DE') + st('M27 20 Q33 14 39 20 M30 24 Q33 20 36 24', '#E3B8C0', 1.2) + P('M30 2 L33 -2 L36 2 L33 4 Z', 'url(#gGold)') +
+      E(33, 46, 24, 6, '#FBEDEA') + R(25, 40, 16, 5, 2, 'url(#gGold)') +
+      A('twirl', P('M30 30 L36 30 L35 22 L31 22 Z', '#FFE3EC') + C(33, 18, 3, SKIN) + Cn(33, 15.6, 1.8, '#9B6A45') + P('M24 32 Q33 26 42 32 Q33 36 24 32 Z', '#FFC2D6') + st('M31 23 L26 19 M35 23 L40 19', SKIN, 1.6) + st('M32 33 L32 40 M34 33 L35 39', SKIN, 1.4)) +
+      P('M9 48 L57 48 Q60 66 54 72 Q33 78 12 72 Q6 66 9 48 Z', PORC) + st('M10 50 Q33 56 56 50', 'url(#gGold)', 2) + st('M12 70 Q33 76 54 70', 'url(#gGold)', 1.6) +
+      st('M20 58 Q24 54 28 58 M38 58 Q42 54 46 58', 'url(#gGold)', 1.2) + rose(33, 60, 2.6) + leaf(29, 61, -60, 0.14, '#A8C99A') + leaf(37, 61, 60, 0.14, '#A8C99A') + C(33, 66, 1.8, '#E58FA8') +
+      P('M14 72 L12 80 L17 79 L18 73 Z', 'url(#gGold)') + P('M52 72 L54 80 L49 79 L48 73 Z', 'url(#gGold)') + note(50, 30, 0) + note(12, 36, 1) },
+  { id: 'd_carousel', n: 'Музыкальная карусель', c: 'decor', p: 2600, r: 2, st: 'lux', pl: 'floor', w: 96, h: 124, svg: () =>
+      shadow(48, 121, 42) + R(43, 34, 10, 66, 3, '#F7D5DE') + st('M48 40 L48 96', 'url(#gGold)', 1) +
+      horse(22, 70, '#FFFFFF', '#F6B3C4', 1) + horse(74, 70, '#FFFFFF', '#FFD98A', -1) + horse(48, 80, '#FFF6F9', '#C8B5F3', 1) +
+      P('M6 100 L90 100 L88 114 Q48 122 8 114 Z', '#F7D5DE') + E(48, 100, 42, 7, '#FBE3EA') + st('M8 112 Q48 120 88 112', 'url(#gGold)', 2.2) + st('M10 104 Q28 110 48 106 Q68 110 86 104', '#FFFFFF', 1.4, 'opacity=".9"') +
+      roses([[22, 108, 2.4], [48, 112, 2.6], [74, 108, 2.4]]) +
+      P('M8 34 L4 22 L14 26 L22 16 L32 24 L48 12 L64 24 L74 16 L82 26 L92 22 L88 34 Q48 42 8 34 Z', '#F7C6D3') + st('M8 34 Q48 42 88 34', 'url(#gGold)', 2.4) + st('M4 22 L14 26 L22 16 L32 24 L48 12 L64 24 L74 16 L82 26 L92 22', 'url(#gGold)', 1.8) +
+      E(48, 28, 6, 6, '#EAF1FF') + C(48, 28, 3, '#C8B5F3') + roses([[22, 30, 2.4], [74, 30, 2.4]]) + st('M30 34 Q34 38 38 34 M58 34 Q62 38 66 34', '#FFFFFF', 1.2) +
+      P('M22 16 Q48 -6 74 16 L64 24 L48 12 L32 24 Z', '#F9D7E1') + C(48, 2, 3.4, 'url(#gGold)') + bow(48, 9, '#F6B3C4', 0.3) +
+      star4(8, 52, 3.5, '#FFD35A', tw(0)) + star4(90, 60, 3, '#FFB3CC', tw(2)) + star4(86, 8, 3, '#FFD35A', tw(4)) + note(84, 44, 0) + note(6, 76, 1) }
+];
+
+/* ---------- причёски с блёстками ---------- */
+const glit = (pts, cols = ['#FFFFFF', '#FFF1A8', '#FFC2D6']) => pts.map(([x, y, r], i) => star4(x, y, ((r || 3.4) * 1.45).toFixed(1) * 1, cols[i % cols.length], `class="tw" stroke="${i % 2 ? '#F6B6CC' : '#E8B84A'}" stroke-width="1" style="animation-delay:${(i * 0.21).toFixed(2)}s"`)).join('') +
+  pts.map(([x, y], i) => Cn(x + 5, y + 4, 0.9, i % 2 ? '#fff' : cols[1], 'opacity=".9"')).join('');
+const fringeC = (c, s, h) => P(FRINGE, c) + st('M104 46 Q110 66 114 78', s, 1.5) + st('M86 50 Q90 70 92 80', s, 1.5) + st('M64 60 Q78 47 96 45', h, 4, 'opacity=".9"') + st('M124 48 Q134 52 141 60', h, 3, 'opacity=".8"');
+const longC = (c, s, h) => ({
+  hb: P(LONG_BACK, c) + st('M58 150 Q54 190 60 232', s, 2.2) + st('M142 150 Q146 190 140 232', s, 2.2) + st('M72 196 Q74 222 70 244', s, 2) + st('M128 196 Q126 222 130 244', s, 2),
+  hf: P(SIDE_L, c) + P(SIDE_R, c) + fringeC(c, s, h)
+});
+const G_BACK = [[40, 150], [52, 194, 4], [44, 226], [160, 156], [150, 200, 4], [158, 228], [70, 238], [130, 240, 2.6], [36, 182, 2.6], [164, 186, 2.6]];
+const G_FRONT = [[70, 58], [98, 46, 4], [126, 56], [58, 84, 2.6], [142, 80, 2.6], [52, 132, 2.8], [148, 130, 2.8], [112, 70, 2.4]];
+const HAIR_GLIT = [
+  { id: 'hair_glitter', n: 'Локоны с блёстками', s: 'hair', p: 520, r: 1, st: 'pastel', vb: '14 18 172 240', L: (() => { const l = longC(HAIR, HAIR_S, HAIR_H); return { hb: l.hb + glit(G_BACK), hf: l.hf + glit(G_FRONT) }; })() },
+  { id: 'hair_starbuns', n: 'Пучки со звёздной пылью', s: 'hair', p: 450, st: 'pastel', vb: '24 12 152 164', L: {
+      hb: P(NAPE, HAIR) + C(58, 50, 18, HAIR) + C(142, 50, 18, HAIR) + st('M50 46 Q58 38 66 46 Q62 54 54 52', HAIR_S, 1.8) + st('M134 46 Q142 38 150 46 Q146 54 138 52', HAIR_S, 1.8) +
+        glit([[50, 40, 3], [64, 56, 2.6], [56, 62, 2.2], [136, 40, 3], [150, 56, 2.6], [142, 64, 2.2]], ['#FFFFFF', '#FFE08A', '#C8B5F3']),
+      hf: P(WISP_L, HAIR) + P(WISP_R, HAIR) + FRINGE_FULL + star5(70, 66, 6, 2.6, 'url(#gGold)') + star5(132, 64, 5, 2.2, '#FFC2D6') + glit([[84, 54, 2.6], [118, 52, 3], [100, 44, 2.4]], ['#FFFFFF', '#FFE08A']) } },
+  { id: 'hair_braid_glit', n: 'Коса с блёстками', s: 'hair', p: 400, st: 'clean', vb: '24 18 152 230', L: {
+      hb: P(NAPE, HAIR),
+      hf: P(WISP_L, HAIR) + braid(146, 128, 7, -1) + [134, 160, 186].map(y => C(140, y, 2.2, '#FFFDF6')).join('') + FRINGE_FULL +
+        glit([[150, 140, 3], [142, 168, 2.6], [152, 194, 3], [144, 214, 2.4], [80, 56, 2.6], [120, 50, 2.6]], ['#FFFFFF', '#FFF1A8']) } },
+  { id: 'hair_pink', n: 'Розовый блеск', s: 'hair', p: 780, r: 1, st: 'pastel', vb: '14 18 172 240', L: (() => { const l = longC('url(#gHairPink)', '#EE93B5', '#FFF0F5'); return { hb: l.hb + glit(G_BACK, ['#FFFFFF', '#FFF6B8', '#FFFFFF']), hf: l.hf + heart(132, 58, 5.5, '#FF8FB3') + glit(G_FRONT, ['#FFFFFF', '#FFF6B8']) }; })() },
+  { id: 'hair_silver', n: 'Серебряное сияние', s: 'hair', p: 680, r: 1, st: 'winter', vb: '14 18 172 240', L: (() => { const l = longC('#E8EFF8', '#B8C8DC', '#FFFFFF'); return { hb: l.hb + glit(G_BACK, ['#FFFFFF', '#CFE8FF', '#E8DFFF']), hf: l.hf + glit(G_FRONT, ['#FFFFFF', '#CFE8FF']) + C(130, 56, 3, '#FFFDF6') + C(137, 60, 2.4, '#FFFDF6') }; })() },
+  { id: 'hair_mermaid', n: 'Русалочьи волны', s: 'hair', p: 2400, r: 2, st: 'pastel', vb: '14 18 172 244', L: {
+      hb: P('M52 78 C24 110 22 150 32 180 C22 200 30 230 46 240 C58 252 70 236 82 248 C94 258 106 258 118 248 C130 236 142 252 154 240 C170 230 178 200 168 180 C178 150 176 110 148 78 Z', 'url(#gHairMer)') +
+        st('M40 150 Q52 166 40 184 Q30 200 44 218', '#B79CF2', 2) + st('M160 150 Q148 166 160 184 Q170 200 156 218', '#B79CF2', 2) + st('M66 200 Q76 216 68 236', '#E89CCB', 2) + st('M134 200 Q124 216 132 236', '#E89CCB', 2) +
+        glit(G_BACK, ['#FFFFFF', '#FFF1A8', '#BFF3EE']),
+      hf: P('M48 100 C40 124 46 146 40 170 C50 160 56 140 58 108 Z', 'url(#gHairMer)') + P('M44 118 C34 62 70 34 106 36 C142 38 166 66 156 118 C150 98 140 82 126 74 C116 90 92 96 70 90 C60 98 50 108 44 118 Z', 'url(#gHairMer)') +
+        P('M150 94 C166 120 150 140 160 166 C164 180 156 196 146 200 C152 182 140 168 144 150 C148 130 138 116 144 100 Z', 'url(#gHairMer)') +
+        st('M70 88 Q96 84 118 66', '#B79CF2', 1.6) + st('M62 62 Q80 46 104 44', '#FFFFFF', 4, 'opacity=".8"') +
+        (() => { let s = ''; for (let i = 0; i <= 8; i++) { const [x, y] = qpt(60, 70, 100, 50, 140, 70, i / 8); s += C(x.toFixed(1), y.toFixed(1), 2.2, '#FFFDF6'); } return s; })() +
+        star5(134, 62, 7, 3, '#FF9E8A') + glit(G_FRONT, ['#FFFFFF', '#BFF3EE', '#FFF1A8']) } }
+];
+HAIR_GLIT.forEach(it => { it.c = 'clothes'; it.r = it.r || 0; CLOTHES.push(it); ITEMS.push(it); ITEM[it.id] = it; });
+WORLD_ITEMS2.forEach(it => { it.r = it.r || 0; ITEMS.push(it); ITEM[it.id] = it; });

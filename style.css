@@ -345,3 +345,7 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 @keyframes wheel { to { transform: rotate(360deg); } }
 .steam { animation: steam 2.6s ease-in-out infinite; }
 @keyframes steam { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: .85; } 100% { opacity: 0; transform: translateY(-9px); } }
+.twirl { animation: twirl 3.2s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes twirl { 0% { transform: scaleX(1); } 25% { transform: scaleX(.15); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+.bob2 { animation: bob2 1.5s ease-in-out infinite; }
+@keyframes bob2 { 50% { transform: translateY(-5px); } }

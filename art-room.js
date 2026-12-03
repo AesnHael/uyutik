@@ -17,6 +17,8 @@ const DEFS = `
 <linearGradient id="gMermaid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FF0E6"/><stop offset=".45" stop-color="#7FB8F5"/><stop offset=".75" stop-color="#B79CF2"/><stop offset="1" stop-color="#F5A8D8"/></linearGradient>
 <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFF0FF"/><stop offset="1" stop-color="#8FD0F5"/></linearGradient>
 <linearGradient id="gRose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9E5"/><stop offset=".6" stop-color="#FBC1D3"/><stop offset="1" stop-color="#F6A9C1"/></linearGradient>
+<linearGradient id="gHairMer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9B6F7"/><stop offset=".55" stop-color="#F2B6DD"/><stop offset="1" stop-color="#9FE3E0"/></linearGradient>
+<linearGradient id="gHairPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3E2"/><stop offset="1" stop-color="#FFB0CB"/></linearGradient>
 <linearGradient id="gDisco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D6D9E8"/><stop offset="1" stop-color="#9EA3BD"/></linearGradient>
 `;
 
