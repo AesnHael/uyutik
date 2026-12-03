@@ -660,14 +660,18 @@ const installSteps = () => `<ol class="steps"><li>Открой эту стран
 function exportCode() { return 'UYUTIK1:' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
 /* Терпеливо читаем код копии: лишний текст до/после, переносы строк, пробелы,
    невидимые символы из Заметок/мессенджеров и «умная» пунктуация не мешают. */
-function parseBackup(raw) {
+function codeParts(raw, tag) {
   let t = String(raw || '').normalize('NFKC');
-  const up = t.toUpperCase(), i = up.indexOf('UYUTIK1');
+  const up = t.toUpperCase(), i = up.indexOf(tag);
   if (i >= 0) t = t.slice(i + 7).replace(/^[\s\u00A0\u200B-\u200D\u2028\u2029\u2060\uFEFF]*[:\uFF1A]?/, '');
   else { const j = t.indexOf('eyJ'); if (j >= 0) t = t.slice(j); }
   const m = t.match(/^[A-Za-z0-9+/=_\-\s\u00A0\u200B-\u200D\u2028\u2029\u2060\uFEFF]+/);
   if (m) t = m[0];
   const parts = t.split(/[\s]+/).filter(Boolean);
+  return parts;
+}
+function parseBackup(raw) {
+  const parts = codeParts(raw, 'UYUTIK1');
   // если после кода приписано слово латиницей — отбрасываем хвост по кусочку
   for (let n = parts.length; n > 0; n--) {
     let s = parts.slice(0, n).join('').replace(/[^A-Za-z0-9+/=_-]/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+/g, '');
@@ -679,6 +683,63 @@ function parseBackup(raw) {
   }
   throw new Error('bad');
 }
+/* Код для письма — сжатый (gzip), чтобы письмо было коротким. Если телефон
+   не умеет сжимать, отдаём обычный код UYUTIK1 — он тоже восстанавливается. */
+async function exportCodeZ() {
+  if (!window.CompressionStream) return exportCode();
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify(S));
+    const buf = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    return 'UYUTIK2:' + btoa(bin);
+  } catch (e) { return exportCode(); }
+}
+async function gunzipB64(s) {
+  const bin = atob(s), u = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+  return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+/* читает и старый код (UYUTIK1), и сжатый из письма (UYUTIK2); можно вставить письмо целиком */
+async function readBackup(raw) {
+  if (String(raw || '').toUpperCase().indexOf('UYUTIK2') < 0) return parseBackup(raw);
+  if (!window.DecompressionStream) throw new Error('old');
+  const parts = codeParts(raw, 'UYUTIK2');
+  for (let n = parts.length; n > 0; n--) {
+    let s = parts.slice(0, n).join('').replace(/[^A-Za-z0-9+/=_-]/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+/g, '');
+    while (s.length % 4) s += '=';
+    try {
+      const data = await gunzipB64(s);
+      if (data && typeof data === 'object' && typeof data.coins === 'number') return data;
+    } catch (e) {}
+  }
+  throw new Error('bad');
+}
+const okMail = m => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m || '');
+const fmtDate = s => { const [y, m, d] = s.split('-'); return `${d}.${m}.${y}`; };
+function mailLast() {
+  if (!S.set.mailAt) return 'Копию на почту ещё не отправляли';
+  const n = Math.round((new Date(today()) - new Date(S.set.mailAt)) / 864e5);
+  return `Последняя копия на почту: ${fmtDate(S.set.mailAt)}` + (n === 0 ? ' (сегодня)' : n === 1 ? ' (вчера)' : ` (${n} дн. назад)`);
+}
+async function mailParts() {
+  const L = lvlInfo(S.xp), st = streak(), now = new Date();
+  const owned = ITEMS.filter(it => S.owned[it.id] && it.p > 0).length, total = ITEMS.filter(it => it.p > 0).length;
+  const rooms = Object.keys(S.rooms).map(k => (ROOM_OF[k] && ROOM_OF[k].n) || k).join(', ');
+  const tasks = S.tasks.length ? S.tasks.map(t => `• ${t.title} — ${t.pts} б.${t.daily ? ' (каждый день)' : ''}`) : ['(пока нет заданий)'];
+  const body = [
+    `Копия прогресса Уютика от ${fmtDate(today())}, ${pad(now.getHours())}:${pad(now.getMinutes())}`, '',
+    `Героиня: ${S.name}`,
+    `Монетки: ${S.coins}`,
+    `Уровень: ${L.l}`,
+    `Серия: ${st} дн. (рекорд ${Math.max(S.best, st)})`,
+    `Куплено вещей: ${owned} из ${total}`,
+    `Комнаты: ${rooms}`, '',
+    'Мои задания:', ...tasks, '',
+    'Как восстановить на новом телефоне: открой Уютик → ⚙️ Настройки → «Резервная копия». Скопируй это письмо целиком (или только код ниже), вставь в поле и нажми «Восстановить из кода в поле».', '',
+    'Код копии:', await exportCodeZ()
+  ].join('\n');
+  return { subject: `Уютик — мой прогресс ${fmtDate(today())}`, body };
+}
 function openSettings() {
   const L = lvlInfo(S.xp), ownedCnt = ITEMS.filter(it => S.owned[it.id] && it.p > 0).length, total = ITEMS.filter(it => it.p > 0).length;
   openSheet(`<h3>Настройки</h3>
@@ -686,10 +747,16 @@ function openSettings() {
     <div class="row" id="sndRow"><div class="rt">Звуки<div class="rs">Монетки, покупки, нажатия. На iPhone звук не слышен в беззвучном режиме</div></div><div class="sw ${S.set.sound ? 'on' : ''}" id="sndSw"></div></div>
     <div class="row"><div class="rt">Прогресс<div class="rs">Уровень ${L.l} · до следующего ${L.left} · куплено ${ownedCnt} из ${total} вещей · рекорд серии ${Math.max(S.best, streak())}</div></div></div>
     ${isStandalone() ? '' : `<label class="lb">Установка на iPhone</label><div class="row" style="display:block">${installSteps()}</div>`}
+    <label class="lb">Копия на почту ✉️</label>
+    <p class="note" style="margin:0 4px">Отправь себе письмо: в нём монетки, уровень, серия, все задания и код копии. Сменишь телефон — вставь письмо ниже, и всё вернётся.</p>
+    <input class="inp" id="mEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Твоя почта, например name@gmail.com" value="${esc(S.set.email || '')}">
+    <div class="acts"><button class="btn pri wide" id="bMail">✉️ Отправить копию на почту</button>
+    <button class="btn soft wide" id="bGmail">Отправить через приложение Gmail</button></div>
+    <p class="note center" id="mLast">${mailLast()}</p>
     <label class="lb">Резервная копия</label>
-    <p class="note" style="margin:0 4px">Весь прогресс хранится только на этом устройстве. Скопируй код и сохрани его в Заметках — по нему можно восстановить всё на новом телефоне.</p>
+    <p class="note" style="margin:0 4px">Весь прогресс хранится на этом устройстве. Можно ещё скопировать код и сохранить его в Заметках — по нему тоже всё восстанавливается.</p>
     <div class="acts"><button class="btn lav wide" id="bCopy">📋 Скопировать код копии</button>
-    <textarea class="inp" id="bText" placeholder="Вставь сюда код копии, чтобы восстановить прогресс"></textarea>
+    <textarea class="inp" id="bText" placeholder="Вставь сюда код копии или письмо целиком, чтобы восстановить прогресс"></textarea>
     <button class="btn soft wide" id="bPaste">📥 Вставить код из буфера и восстановить</button>
     <button class="btn soft wide" id="bLoad">Восстановить из кода в поле</button>
     <button class="btn danger wide" id="bReset">Начать заново</button></div>
@@ -701,12 +768,26 @@ function openSettings() {
       try { await navigator.clipboard.writeText(code); toast('Код скопирован! Сохрани его в Заметках 📝'); }
       catch (e) { ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
     };
-    const restore = v => {
+    const em = $('#mEmail', body);
+    em.oninput = () => { S.set.email = em.value.trim(); save(); };
+    const sendMail = async gmail => {
+      const to = em.value.trim();
+      if (!okMail(to)) { Snd.err(); em.focus(); toast(to ? 'Проверь адрес почты 👆' : 'Впиши свою почту 👆'); return; }
+      S.set.email = to;
+      const { subject, body: text } = await mailParts();
+      const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+      S.set.mailAt = today(); save(); $('#mLast', body).textContent = mailLast(); Snd.pop();
+      location.href = gmail ? `googlegmail://co?to=${encodeURIComponent(to)}&${q}` : `mailto:${encodeURIComponent(to).replace('%40', '@')}?${q}`;
+      toast('Письмо готово — осталось нажать «Отправить» 💌');
+    };
+    $('#bMail', body).onclick = () => sendMail(false);
+    $('#bGmail', body).onclick = () => sendMail(true);
+    const restore = async v => {
       try {
-        const data = parseBackup(v);
+        const data = await readBackup(v);
         localStorage.setItem(KEY, JSON.stringify(data)); S = load(); save(); closeSheet(); shownCoins = null; setCoins(); updMeta(); renderTab(); toast('Прогресс восстановлен 💖');
         return true;
-      } catch (e) { Snd.err(); toast('Код не подошёл — проверь, что скопирован целиком'); return false; }
+      } catch (e) { Snd.err(); toast(e && e.message === 'old' ? 'Этот телефон не может открыть сжатый код — обнови iOS' : 'Код не подошёл — проверь, что скопирован целиком'); return false; }
     };
     $('#bLoad', body).onclick = () => {
       const v = $('#bText', body).value;
@@ -751,6 +832,13 @@ $('#coinIc').innerHTML = COIN;
 setCoins(); updMeta();
 go(['tasks', 'shop', 'wardrobe'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'room');
 if (!S.welcomed) setTimeout(welcome, 350);
+/* мягкое напоминание: если копию на почту не отправляли неделю — раз в 3 дня подсказываем */
+setTimeout(() => {
+  const ago = s => s ? Math.round((new Date(today()) - new Date(s)) / 864e5) : 1e9;
+  if (!S.welcomed || sheet.classList.contains('show') || ago(S.set.mailAt) < 7 || ago(S.set.nag) < 3) return;
+  S.set.nag = today(); save();
+  toast(S.set.mailAt ? 'Давно не было копии на почту ✉️ Она в ⚙️ настройках' : 'Сохрани прогресс себе на почту ✉️ — это в ⚙️ настройках');
+}, 4000);
 let lastDay = today(), lastMin = new Date().getMinutes();
 window.addEventListener('resize', () => { if (tab === 'room') { sizeStage(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastDay = today(); updMeta(); if (!drag) renderTab(); } });
