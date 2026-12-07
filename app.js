@@ -172,6 +172,8 @@ function applySurfaces() {
   fl.style.backgroundImage = tileURL(f); fl.style.backgroundSize = `${f.tw * u * 1.1}px ${f.th * u * 1.1}px`;
 }
 const zOf = (pl, y) => pl === 'rug' ? 1 : pl === 'wall' ? 2 : 10 + Math.round(y);
+/* слой предмета: базовый по месту + сдвиг z (кнопки «вперёд/назад» в «Обустроить») */
+const zP = p => Math.max(0, (p === RM().hero ? zOf('floor', p.y) : zOf(ITEM[p.id].pl, p.y)) + (p.z || 0));
 function sparkOv(r) {
   const c = r > 1 ? '#FFD35A' : '#FFFFFF';
   return `<div class="spark-ov">${[[8, 12], [86, 30], [20, 78], [74, 86]].map(([x, y], i) => `<div style="position:absolute;left:${x}%;top:${y}%" class="tw2">${SPARK(c).replace('<svg', `<svg class="tw" style="width:12px;height:12px;animation-delay:${i * 0.45}s"`)}</div>`).join('')}</div>`;
@@ -183,10 +185,10 @@ function renderRoom() {
   let html = '';
   for (const p of RM().items) {
     const it = ITEM[p.id];
-    html += `<div class="it ${it.cls || ''} ${sel === p.u ? 'sel' : ''}" data-u="${p.u}" style="left:${p.x / 3.6}%;top:${p.y / 4.8}%;width:${it.w / 3.6}%;z-index:${zOf(it.pl, p.y)}"><div style="${p.f ? 'transform:scaleX(-1)' : ''}">${roomItemSVG(it)}</div>${it.r ? sparkOv(it.r) : ''}</div>`;
+    html += `<div class="it ${it.cls || ''} ${sel === p.u ? 'sel' : ''}" data-u="${p.u}" style="left:${p.x / 3.6}%;top:${p.y / 4.8}%;width:${it.w / 3.6}%;z-index:${zP(p)}"><div style="${p.f ? 'transform:scaleX(-1)' : ''}">${roomItemSVG(it)}</div>${it.r ? sparkOv(it.r) : ''}</div>`;
   }
   const h = RM().hero;
-  html += `<div class="it hero-it ${sel === 'hero' ? 'sel' : ''}" data-u="hero" style="left:${h.x / 3.6}%;top:${h.y / 4.8}%;width:${HERO_W / 3.6}%;z-index:${zOf('floor', h.y)}">${heroSVG(S.worn)}</div>`;
+  html += `<div class="it hero-it ${sel === 'hero' ? 'sel' : ''}" data-u="hero" style="left:${h.x / 3.6}%;top:${h.y / 4.8}%;width:${HERO_W / 3.6}%;z-index:${zP(h)}">${heroSVG(S.worn)}</div>`;
   if (editMode && sel) html += toolsHTML();
   const w = editMode ? null : ensureWish();
   if (w) {
@@ -204,7 +206,7 @@ function toolsHTML() {
   const sp = selPos(); if (!sp) return '';
   const top = Math.max(sp.y - sp.h, 26);
   return `<div class="it-tools" id="itTools" style="left:${clamp(sp.x, 50, 310) / 3.6}%;top:${top / 4.8}%">` +
-    (sel !== 'hero' ? `<button data-act="flip" aria-label="Отразить"><svg viewBox="0 0 24 24" fill="none" stroke="#F06E9C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z"/></svg></button>` +
+    `<button data-act="up" aria-label="Вперёд"><svg viewBox="0 0 24 24" fill="none" stroke="#F06E9C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="11" height="10" rx="2" opacity=".45"/><rect x="8" y="6" width="11" height="10" rx="2" fill="#FFE3EE"/><path d="M13.5 13.5v-4M11.5 11.2l2-2 2 2"/></svg></button><button data-act="down" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="#F06E9C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="11" height="10" rx="2" opacity=".45"/><rect x="3" y="11" width="11" height="10" rx="2" fill="#FFE3EE"/><path d="M8.5 13.5v3M6.8 14.8l1.7 1.7 1.7-1.7"/></svg></button>` + (sel !== 'hero' ? `<button data-act="flip" aria-label="Отразить"><svg viewBox="0 0 24 24" fill="none" stroke="#F06E9C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 7 3 12l5 5V7ZM16 7l5 5-5 5V7Z"/></svg></button>` +
       `<button data-act="store" aria-label="Убрать"><svg viewBox="0 0 24 24" fill="none" stroke="#F06E9C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><path d="M3 4h18v4H3zM10 12h4"/></svg></button>` : '<button data-act="none" aria-label="Это я">💖</button>') + `</div>`;
 }
 function placeTools() { const t = $('#itTools'), sp = selPos(); if (!t || !sp) return; t.style.left = clamp(sp.x, 50, 310) / 3.6 + '%'; t.style.top = Math.max(sp.y - sp.h, 26) / 4.8 + '%'; }
@@ -265,6 +267,19 @@ stage.addEventListener('pointerdown', e => {
   if (tool) {
     e.preventDefault();
     const act = tool.dataset.act, i = RM().items.findIndex(p => p.u === sel);
+    if (act === 'up' || act === 'down') {
+      const obj = sel === 'hero' ? RM().hero : RM().items[i];
+      if (obj) {
+        const all = RM().items.concat([RM().hero]).filter(o => o !== obj), zc = zP(obj);
+        const others = all.map(zP).filter(z => act === 'up' ? z >= zc : z <= zc);
+        if (!others.length) toast(act === 'up' ? 'Уже впереди всех ✨' : 'Уже позади всех');
+        else {
+          const tz = act === 'up' ? Math.min(...others) + 1 : Math.max(0, Math.max(...others) - 1);
+          obj.z = (obj.z || 0) + (tz - zc); Snd.tap();
+          if (act === 'down' && tz === zc) toast('Дальше назад некуда');
+        }
+      }
+    }
     if (act === 'flip' && i >= 0) { RM().items[i].f = RM().items[i].f ? 0 : 1; Snd.tap(); }
     if (act === 'store' && i >= 0) { RM().items.splice(i, 1); sel = null; Snd.pop(); renderRoomBar(); }
     save(); renderRoom(); return;
@@ -286,7 +301,7 @@ stage.addEventListener('pointermove', e => {
   drag.moved = true;
   const [y0, y1] = yRange(drag.pl);
   drag.obj.x = Math.round(clamp(drag.ox + dx, 8, 352)); drag.obj.y = Math.round(clamp(drag.oy + dy, y0, y1));
-  drag.el.style.left = drag.obj.x / 3.6 + '%'; drag.el.style.top = drag.obj.y / 4.8 + '%'; drag.el.style.zIndex = zOf(drag.pl, drag.obj.y);
+  drag.el.style.left = drag.obj.x / 3.6 + '%'; drag.el.style.top = drag.obj.y / 4.8 + '%'; drag.el.style.zIndex = zP(drag.obj);
   placeTools();
 });
 const endDrag = () => { if (drag) { if (drag.moved) save(); drag = null; } };

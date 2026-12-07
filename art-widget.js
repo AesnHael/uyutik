@@ -19,42 +19,46 @@ const ring = (cx, cy, rx, ry, n, a0 = 0) => Array.from({ length: n }, (_, i) => 
 const f1 = v => v.toFixed(1);
 
 function laceCountdown(n) {
-  const cx = 50, cy = 66, rx = 36, ry = 42, HOT = '#FF4F96', RASP = '#D62F73', PINK = '#FFB3CF', BLUSH = '#FFE3EE';
+  // нежная палитра: сливочно-белое кружево, пудрово-розовый, приглушённая роза и шалфей
+  const cx = 50, cy = 66, rx = 34, ry = 41;
+  const LINE = '#E7BFCB', POWDER = '#F6D6E0', BLUSH = '#FCEFF3', CREAM = '#FFFCF8', ROSE = '#D88FA6', SAGE = '#BFD3BC', PEARL = '#FFFDF8';
+  const ln = (w = 0.8) => `stroke="${LINE}" stroke-width="${w}"`;
   let s = '';
-  // атласные ленты, на которых висит картина
-  s += ost(`M50 4 L${cx - 20} ${cy - ry + 4}`, HOT, 2.2) + ost(`M50 4 L${cx + 20} ${cy - ry + 4}`, HOT, 2.2);
-  // 0) малиновая оборка, выглядывающая из-под кружева
-  s += ring(cx, cy, rx + 12.5, ry + 12.5, 34, Math.PI / 34).map(([x, y]) => C(f1(x), f1(y), 4.2, RASP)).join('');
-  // 1) внешний ярко-розовый воланчик
-  s += ring(cx, cy, rx + 8, ry + 8, 26).map(([x, y]) => C(f1(x), f1(y), 7.2, HOT)).join('');
-  s += ring(cx, cy, rx + 11, ry + 11, 26).map(([x, y]) => Cn(f1(x), f1(y), 1.3, '#FFD0E2')).join('');
-  // 2) белое кружево с дырочками
-  s += ring(cx, cy, rx + 3, ry + 3, 32, Math.PI / 32).map(([x, y]) => C(f1(x), f1(y), 5.4, '#FFFFFF')).join('');
-  s += E(cx, cy, rx + 1, ry + 1, '#FFFFFF');
-  s += ring(cx, cy, rx + 5.4, ry + 5.4, 32, Math.PI / 32).map(([x, y]) => Cn(f1(x), f1(y), 1.25, PINK)).join('');
-  // 3) кружевные «цветочки-лепестки» по кругу
-  s += ring(cx, cy, rx - 3.5, ry - 3.5, 22).map(([x, y, a]) =>
-    En(f1(x), f1(y), 2.6, 1.3, PINK, `transform="rotate(${f1(a * 180 / Math.PI)} ${f1(x)} ${f1(y)})"`)).join('');
-  s += ring(cx, cy, rx - 3.5, ry - 3.5, 22, Math.PI / 22).map(([x, y]) => Cn(f1(x), f1(y), 0.8, RASP)).join('');
-  // 4) жемчужная нитка
-  s += ring(cx, cy, rx - 8, ry - 8, 30).map(([x, y]) => C(f1(x), f1(y), 1.5, '#FFF8F2', 'style="stroke-width:.7"')).join('');
-  // 5) центр — розовый медальон с сердечками
-  s += E(cx, cy, rx - 11, ry - 11, BLUSH, 'style="stroke-width:1.1"');
-  s += [[cx - 15, cy - 20], [cx + 15, cy - 20], [cx - 17, cy + 18], [cx + 17, cy + 18], [cx, cy + 26]].map(([x, y]) => heart(x, y, 2.2, '#FFC6DB', 'n')).join('');
-  // число — жирное, ярко-розовое, с белой обводкой и малиновой тенью
-  const t = String(n), fs = t.length <= 2 ? 30 : t.length === 3 ? 25 : 19.5;
-  const txt = (dy, f, ex) => `<text x="${cx}" y="${cy + fs * 0.36 + dy}" text-anchor="middle" font-family="ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif" font-weight="900" font-size="${fs}" letter-spacing="-0.5" fill="${f}" ${ex}>${t}</text>`;
-  s += txt(2, RASP, `stroke="${RASP}" stroke-width="5" stroke-linejoin="round"`) + txt(0, HOT, 'stroke="#FFFFFF" stroke-width="4.2" stroke-linejoin="round" paint-order="stroke"');
-  // большой бант сверху с хвостиками
-  s += P(`M47 ${cy - ry - 4} L38 ${cy - ry + 14} L42 ${cy - ry + 12} L44 ${cy - ry + 17} L50 ${cy - ry - 2} Z`, HOT) +
-       P(`M53 ${cy - ry - 4} L62 ${cy - ry + 14} L58 ${cy - ry + 12} L56 ${cy - ry + 17} L50 ${cy - ry - 2} Z`, HOT);
-  s += bow(50, cy - ry - 6, HOT, 1.05);
-  s += Pn(`M44 ${cy - ry - 12} Q40 ${cy - ry - 12} 37 ${cy - ry - 8}`, 'none', 'stroke="#FFC2DA" stroke-width="1.6" stroke-linecap="round"');
-  // сердечко-подвеска на жемчужной ниточке
-  s += [0, 1, 2].map(i => C(50, f1(cy + ry + 10 + i * 2.6), 1.3, '#FFF8F2', 'style="stroke-width:.6"')).join('');
-  s += heart(50, cy + ry + 17, 4.6, HOT) + star4(48.3, cy + ry + 15.2, 1.3, '#fff');
-  // блёстки
-  s += [[10, 26, 3.4], [90, 30, 3], [8, 104, 2.6], [92, 100, 3.2], [24, 10, 2.2], [78, 12, 2.4]].map(([x, y, r], i) => star4(x, y, r, i % 2 ? '#FFE08A' : '#fff', `stroke="${PINK}" stroke-width=".6" ${tw(i)}`)).join('');
+  // тонкая ленточка-подвес
+  s += st(`M50 5 L${cx - 17} ${cy - ry + 5}`, POWDER, 1.4) + st(`M50 5 L${cx + 17} ${cy - ry + 5}`, POWDER, 1.4) + Cn(50, 5, 1.6, '#E9C9A4');
+  // кружевная салфетка: мелкие фестоны с тонким контуром
+  s += ring(cx, cy, rx + 4, ry + 4, 36).map(([x, y]) => Cn(f1(x), f1(y), 4.6, CREAM, ln(0.7))).join('');
+  s += En(cx, cy, rx + 2.2, ry + 2.2, CREAM);
+  // ажурные дырочки по краю
+  s += ring(cx, cy, rx + 5.3, ry + 5.3, 36).map(([x, y]) => Cn(f1(x), f1(y), 0.9, POWDER)).join('');
+  // вторая полоска кружева: «капельки»
+  s += ring(cx, cy, rx - 0.5, ry - 0.5, 28).map(([x, y, a]) =>
+    En(f1(x), f1(y), 2.1, 1, '#F9E3EA', `transform="rotate(${f1(a * 180 / Math.PI)} ${f1(x)} ${f1(y)})"`)).join('');
+  // тонкая пунктирная строчка
+  s += ring(cx, cy, rx - 4, ry - 4, 46).map(([x, y]) => Cn(f1(x), f1(y), 0.5, LINE)).join('');
+  // медальон
+  s += En(cx, cy, rx - 7, ry - 7, BLUSH, ln(0.9));
+  s += En(cx, cy, rx - 9.5, ry - 9.5, 'none', `stroke="#FFFFFF" stroke-width="1" opacity=".9"`);
+  // маленькие розочки с листиками внизу
+  const rose = (x, y, r) => Pn(`M${x - r * 2} ${y + r * 0.6} Q${x - r * 1.2} ${y - r * 0.6} ${x - r * 0.4} ${y + r * 0.2} Q${x - r * 1.2} ${y + r * 1.2} ${x - r * 2} ${y + r * 0.6} Z`, SAGE) +
+    Pn(`M${x + r * 2} ${y + r * 0.6} Q${x + r * 1.2} ${y - r * 0.6} ${x + r * 0.4} ${y + r * 0.2} Q${x + r * 1.2} ${y + r * 1.2} ${x + r * 2} ${y + r * 0.6} Z`, SAGE) +
+    Cn(x, y, r, POWDER, ln(0.5)) + st(`M${x - r * 0.45} ${y} Q${x} ${y - r * 0.6} ${x + r * 0.45} ${y} Q${x} ${y + r * 0.5} ${x - r * 0.2} ${y + r * 0.1}`, '#EBB3C4', 0.6);
+  s += rose(cx, cy + ry - 7, 2.8) + rose(cx - 9, cy + ry - 8.8, 2.1) + rose(cx + 9, cy + ry - 8.8, 2.1);
+  // жемчужинки по бокам медальона
+  s += [[-1, 1], [1, 1]].map(([k]) => [0, 1, 2].map(i => Cn(f1(cx + k * (rx - 8.6)), f1(cy - 3 + i * 3.2), 0.9, PEARL, ln(0.4))).join('')).join('');
+  // число — спокойная приглушённая роза
+  const t = String(n), fs = t.length <= 2 ? 26 : t.length === 3 ? 21.5 : 17;
+  s += `<text x="${cx}" y="${cy - 2 + fs * 0.36}" text-anchor="middle" font-family="ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif" font-weight="700" font-size="${fs}" letter-spacing="0.3" fill="${ROSE}" stroke="#FFFFFF" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">${t}</text>`;
+  // небольшой атласный бантик сверху
+  const by = cy - ry - 1.5;
+  s += Pn(`M48.6 ${by + 1} L44 ${by + 10} L46.4 ${by + 9} L47.4 ${by + 11.5} L50.4 ${by + 1.5} Z`, POWDER, ln(0.6)) +
+       Pn(`M51.4 ${by + 1} L56 ${by + 10} L53.6 ${by + 9} L52.6 ${by + 11.5} L49.6 ${by + 1.5} Z`, POWDER, ln(0.6));
+  s += Pn(`M50 ${by} C45 ${by - 6} 39 ${by - 3} 40.5 ${by + 1} C41.5 ${by + 4} 46 ${by + 3} 50 ${by + 0.6} Z`, POWDER, ln(0.7)) +
+       Pn(`M50 ${by} C55 ${by - 6} 61 ${by - 3} 59.5 ${by + 1} C58.5 ${by + 4} 54 ${by + 3} 50 ${by + 0.6} Z`, POWDER, ln(0.7)) +
+       En(50, by + 0.3, 2, 1.9, '#F2C3D2', ln(0.6)) +
+       st(`M43.5 ${by - 1.5} Q45.5 ${by - 3.2} 47.5 ${by - 2.4}`, '#FFFFFF', 0.8);
+  // пара тихих искорок
+  s += [[14, 30, 2.2], [86, 34, 1.8], [16, 102, 1.6], [85, 98, 2]].map(([x, y, r], i) => star4(x, y, r, i % 2 ? '#F7E3C4' : '#FFFFFF', `stroke="#F1D2DC" stroke-width=".4" ${tw(i)}`)).join('');
   return s;
 }
 
