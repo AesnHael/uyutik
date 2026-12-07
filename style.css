@@ -349,6 +349,7 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 @keyframes twirl { 0% { transform: scaleX(1); } 25% { transform: scaleX(.15); } 50% { transform: scaleX(-1); } 75% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
 .bob2 { animation: bob2 1.5s ease-in-out infinite; }
 @keyframes bob2 { 50% { transform: translateY(-5px); } }
-/* превью виджета «Отсчёт дней» */
-.lace-prev { width: 150px; height: 150px; margin: 4px auto 0; border-radius: 26px; overflow: hidden; box-shadow: 0 6px 18px rgba(236, 95, 146, .25); }
-.lace-prev svg { display: block; width: 100%; height: 100%; }
+/* кружевной отсчёт дней: в комнате на него можно нажать */
+.stage:not(.edit) .it.cd { pointer-events: auto; cursor: pointer; }
+.cd-big { width: 190px; margin: 0 auto; }
+.cd-big svg { display: block; width: 100%; height: auto; overflow: visible; }

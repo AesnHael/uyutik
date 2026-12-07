@@ -63,6 +63,10 @@ function load() {
     s.owned['room_' + k] = true; s.owned[r.wall] = true; s.owned[r.floor] = true;
   }
   if (!s.rooms[s.cur]) s.cur = 'home';
+  if (!s.set.cdPlaced) { // кружевной отсчёт дней один раз вешаем в спальню Лины
+    s.set.cdPlaced = 1;
+    if (!Object.values(s.rooms).some(r => r.items.some(p => p.id === 'd_countdown'))) s.rooms.home.items.push({ u: uid(), id: 'd_countdown', x: 272, y: 206, f: 0 });
+  }
   ITEMS.forEach(it => { if (it.p === 0) s.owned[it.id] = true; });
   if (s.name === 'Мила') s.name = 'Лина'; // героиню переименовали — прогресс остаётся
   return s;
@@ -343,11 +347,24 @@ setInterval(() => { // иногда Лина заговаривает сама
 stage.addEventListener('click', e => {
   if (editMode) return;
   if (e.target.closest('.wish')) { Snd.tap(); openItem(S.wish); return; }
+  if (e.target.closest('.it.cd')) { Snd.tap(); openCountdown(); return; }
   const h = e.target.closest('.hero-it'); if (!h) return;
   const svg = h.querySelector('.hero'); svg.classList.remove('jump'); void svg.getBoundingClientRect(); svg.classList.add('jump');
   say(heroPhrase(false)); Snd.pop(); nextAuto = Date.now() + 25000;
   const r = h.getBoundingClientRect(); hearts(r.left + r.width / 2, r.top + r.height * 0.3);
 });
+function openCountdown() {
+  const big = () => `<svg viewBox="-4 0 108 132" xmlns="http://www.w3.org/2000/svg">${laceCountdown(daysUntil(cdDate()))}</svg>`;
+  openSheet(`<h3 class="center">Отсчёт дней 🎀</h3><div class="cd-big" id="cdBig">${big()}</div>
+    <p class="note center" style="margin-top:4px">Столько дней осталось до даты:</p>
+    <input class="inp" id="cdDate" type="date" value="${esc(cdDate())}">
+    <p class="note">Число каждый день уменьшается само. Картину можно передвинуть или повесить в другую комнату через «✏️ Обустроить».</p>
+    <div class="acts"><button class="btn pri wide" id="cdOk">Готово 💕</button></div>`, body => {
+    const inp = $('#cdDate', body);
+    inp.onchange = () => { if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(inp.value)) return; S.set.wdate = inp.value; save(); $('#cdBig', body).innerHTML = big(); renderRoom(); };
+    $('#cdOk', body).onclick = () => { closeSheet(); Snd.pop(); };
+  });
+}
 function openSurfaces() {
   const own = c => ITEMS.filter(it => it.c === c && S.owned[it.id]);
   const row = (c, cur) => `<div class="swrow">${own(c).map(it => `<button class="swb ${cur === it.id ? 'on' : ''}" data-id="${it.id}" aria-label="${esc(it.n)}"><div class="swatch" style="background-image:${tileURL(it)};background-size:${bgSize(it, 0.8)}"></div></button>`).join('')}</div>`;
@@ -747,22 +764,6 @@ function openSettings() {
     <div class="row" id="sndRow"><div class="rt">Звуки<div class="rs">Монетки, покупки, нажатия. На iPhone звук не слышен в беззвучном режиме</div></div><div class="sw ${S.set.sound ? 'on' : ''}" id="sndSw"></div></div>
     <div class="row"><div class="rt">Прогресс<div class="rs">Уровень ${L.l} · до следующего ${L.left} · куплено ${ownedCnt} из ${total} вещей · рекорд серии ${Math.max(S.best, streak())}</div></div></div>
     ${isStandalone() ? '' : `<label class="lb">Установка на iPhone</label><div class="row" style="display:block">${installSteps()}</div>`}
-    <label class="lb">Виджет «Отсчёт дней» 🎀</label>
-    <div class="row" style="display:block">
-      <div class="lace-prev" id="wPrev">${laceSVG(daysUntil(S.set.wdate))}</div>
-      <p class="note center" style="margin-top:6px">Столько дней осталось до даты:</p>
-      <input class="inp" id="wDate" type="date" value="${esc(S.set.wdate || WIDGET_DEFAULT_DATE)}">
-      <div class="acts"><button class="btn pri wide" id="wCopy">📋 Скопировать код виджета</button></div>
-      <textarea class="inp" id="wText" readonly style="display:none;height:90px;font-size:11px"></textarea>
-      <p class="note">Виджеты на экран «Домой» iPhone разрешает ставить только приложениям из App Store, поэтому поможет бесплатное приложение <b>Scriptable</b>:</p>
-      <ol class="steps">
-        <li>Скачай <b>Scriptable</b> в App Store и нажми выше <b>«Скопировать код виджета»</b></li>
-        <li>Открой Scriptable → <b>＋</b> вверху → зажми пустое поле → <b>«Вставить»</b> → вверху переименуй в <b>«Отсчёт»</b> → <b>Done</b></li>
-        <li>На экране «Домой» зажми пустое место → <b>«Изменить»</b> → <b>«Добавить виджет»</b> → <b>Scriptable</b> → выбери размер → <b>«Добавить виджет»</b></li>
-        <li>Нажми на виджет (или зажми → <b>«Изменить виджет»</b>) → в <b>Script</b> выбери <b>«Отсчёт»</b></li>
-      </ol>
-      <p class="note">Хочешь ещё один виджет на другую дату — добавь его так же и в поле <b>Parameter</b> напиши дату, например <b>25.12.2027</b>. Число обновляется само каждую полночь, интернет не нужен.</p>
-    </div>
     <label class="lb">Копия на почту ✉️</label>
     <p class="note" style="margin:0 4px">Отправь себе письмо: в нём монетки, уровень, серия, все задания и код копии. Сменишь телефон — вставь письмо ниже, и всё вернётся.</p>
     <input class="inp" id="mEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Твоя почта, например name@gmail.com" value="${esc(S.set.email || '')}">
@@ -783,13 +784,6 @@ function openSettings() {
       const code = exportCode(), ta = $('#bText', body);
       try { await navigator.clipboard.writeText(code); toast('Код скопирован! Сохрани его в Заметках 📝'); }
       catch (e) { ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
-    };
-    const wd = $('#wDate', body);
-    wd.onchange = () => { if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(wd.value)) return; S.set.wdate = wd.value; save(); $('#wPrev', body).innerHTML = laceSVG(daysUntil(S.set.wdate)); };
-    $('#wCopy', body).onclick = async () => {
-      const code = widgetCode(S.set.wdate || WIDGET_DEFAULT_DATE), ta = $('#wText', body);
-      try { await navigator.clipboard.writeText(code); Snd.pop(); toast('Код виджета скопирован 🎀 Вставь его в Scriptable'); }
-      catch (e) { ta.style.display = ''; ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
     };
     const em = $('#mEmail', body);
     em.oninput = () => { S.set.email = em.value.trim(); save(); };
