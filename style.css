@@ -353,3 +353,9 @@ input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 
 .stage:not(.edit) .it.cd { pointer-events: auto; cursor: pointer; }
 .cd-big { width: 190px; margin: 0 auto; }
 .cd-big svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* мерцающие блёстки на матовом: искорки вспыхивают по очереди, лучик иногда ловит свет */
+.gl { animation: glint 2.8s ease-in-out infinite; }
+@keyframes glint { 0%, 100% { opacity: .15; } 45% { opacity: 1; } 55% { opacity: .9; } }
+.fl { animation: flare 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+@keyframes flare { 0%, 64%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 76% { opacity: 1; transform: scale(1) rotate(45deg); } 88% { opacity: 0; transform: scale(.25) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .gl { animation: none; opacity: .7; } .fl { animation: none; } }
