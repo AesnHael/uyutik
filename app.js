@@ -747,6 +747,22 @@ function openSettings() {
     <div class="row" id="sndRow"><div class="rt">Звуки<div class="rs">Монетки, покупки, нажатия. На iPhone звук не слышен в беззвучном режиме</div></div><div class="sw ${S.set.sound ? 'on' : ''}" id="sndSw"></div></div>
     <div class="row"><div class="rt">Прогресс<div class="rs">Уровень ${L.l} · до следующего ${L.left} · куплено ${ownedCnt} из ${total} вещей · рекорд серии ${Math.max(S.best, streak())}</div></div></div>
     ${isStandalone() ? '' : `<label class="lb">Установка на iPhone</label><div class="row" style="display:block">${installSteps()}</div>`}
+    <label class="lb">Виджет «Отсчёт дней» 🎀</label>
+    <div class="row" style="display:block">
+      <div class="lace-prev" id="wPrev">${laceSVG(daysUntil(S.set.wdate))}</div>
+      <p class="note center" style="margin-top:6px">Столько дней осталось до даты:</p>
+      <input class="inp" id="wDate" type="date" value="${esc(S.set.wdate || WIDGET_DEFAULT_DATE)}">
+      <div class="acts"><button class="btn pri wide" id="wCopy">📋 Скопировать код виджета</button></div>
+      <textarea class="inp" id="wText" readonly style="display:none;height:90px;font-size:11px"></textarea>
+      <p class="note">Виджеты на экран «Домой» iPhone разрешает ставить только приложениям из App Store, поэтому поможет бесплатное приложение <b>Scriptable</b>:</p>
+      <ol class="steps">
+        <li>Скачай <b>Scriptable</b> в App Store и нажми выше <b>«Скопировать код виджета»</b></li>
+        <li>Открой Scriptable → <b>＋</b> вверху → зажми пустое поле → <b>«Вставить»</b> → вверху переименуй в <b>«Отсчёт»</b> → <b>Done</b></li>
+        <li>На экране «Домой» зажми пустое место → <b>«Изменить»</b> → <b>«Добавить виджет»</b> → <b>Scriptable</b> → выбери размер → <b>«Добавить виджет»</b></li>
+        <li>Нажми на виджет (или зажми → <b>«Изменить виджет»</b>) → в <b>Script</b> выбери <b>«Отсчёт»</b></li>
+      </ol>
+      <p class="note">Хочешь ещё один виджет на другую дату — добавь его так же и в поле <b>Parameter</b> напиши дату, например <b>25.12.2027</b>. Число обновляется само каждую полночь, интернет не нужен.</p>
+    </div>
     <label class="lb">Копия на почту ✉️</label>
     <p class="note" style="margin:0 4px">Отправь себе письмо: в нём монетки, уровень, серия, все задания и код копии. Сменишь телефон — вставь письмо ниже, и всё вернётся.</p>
     <input class="inp" id="mEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Твоя почта, например name@gmail.com" value="${esc(S.set.email || '')}">
@@ -767,6 +783,13 @@ function openSettings() {
       const code = exportCode(), ta = $('#bText', body);
       try { await navigator.clipboard.writeText(code); toast('Код скопирован! Сохрани его в Заметках 📝'); }
       catch (e) { ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
+    };
+    const wd = $('#wDate', body);
+    wd.onchange = () => { if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(wd.value)) return; S.set.wdate = wd.value; save(); $('#wPrev', body).innerHTML = laceSVG(daysUntil(S.set.wdate)); };
+    $('#wCopy', body).onclick = async () => {
+      const code = widgetCode(S.set.wdate || WIDGET_DEFAULT_DATE), ta = $('#wText', body);
+      try { await navigator.clipboard.writeText(code); Snd.pop(); toast('Код виджета скопирован 🎀 Вставь его в Scriptable'); }
+      catch (e) { ta.style.display = ''; ta.value = code; ta.focus(); ta.select(); toast('Выдели текст в поле и скопируй вручную'); }
     };
     const em = $('#mEmail', body);
     em.oninput = () => { S.set.email = em.value.trim(); save(); };
